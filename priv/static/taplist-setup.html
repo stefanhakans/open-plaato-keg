@@ -389,6 +389,12 @@
       populateDropdowns();
     }
 
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, ch =>
+        ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch])
+      );
+    }
+
     // The library may change in another tab ("Manage Library" opens one), so
     // re-fetch it whenever a tap is opened or this tab regains focus.
     async function refreshBeverages() {
@@ -496,15 +502,16 @@
         const item = document.createElement('div');
         item.className = 'tap-list-item' + (tap.id === currentTapId ? ' active' : '');
         item.onclick = () => editTap(tap.id);
+        // Tap fields can come from imported beverages: escape everything.
         item.innerHTML = `
           <div class="tap-list-left">
-            <div class="tap-color-dot" style="background:${tap.color || '#c9a849'};"></div>
+            <div class="tap-color-dot" style="background:${escapeHtml(tap.color || '#c9a849')};"></div>
             <div>
-              <div class="tap-list-name">Tap ${tap.tap_number || '?'} — ${tap.name || 'Unnamed'}</div>
-              <div class="tap-list-meta">${tap.style || ''}${tap.abv ? ' · '+tap.abv+'%' : ''}</div>
+              <div class="tap-list-name">Tap ${escapeHtml(tap.tap_number || '?')} — ${escapeHtml(tap.name || 'Unnamed')}</div>
+              <div class="tap-list-meta">${escapeHtml(tap.style || '')}${tap.abv ? ' · '+escapeHtml(tap.abv)+'%' : ''}</div>
             </div>
           </div>
-          <span style="font-size:0.75rem;color:#666;">#${tap.id}</span>`;
+          <span style="font-size:0.75rem;color:#666;">#${escapeHtml(tap.id)}</span>`;
         container.appendChild(item);
       });
     }
