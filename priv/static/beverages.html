@@ -194,6 +194,26 @@
       </div>
     </div>
 
+    <!-- ── BeerXML Import ────────────────────────────── -->
+    <div class="box" style="margin-top:1.5rem;">
+      <h2 class="title is-5">BeerXML Import</h2>
+      <p class="help" style="margin-bottom:1rem;">
+        Import recipes from a BeerXML file, as exported by Grainfather, Brewfather, BeerSmith and most other brewing software.
+        Every recipe in the file becomes a beverage.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+        <div class="file has-name">
+          <label class="file-label">
+            <input class="file-input" type="file" id="beerXmlFile" accept=".xml,text/xml,application/xml"
+                   onchange="document.getElementById('beerXmlFileName').textContent = this.files[0]?.name || 'No file selected'" />
+            <span class="file-cta"><span class="file-label">Choose file…</span></span>
+            <span class="file-name" id="beerXmlFileName">No file selected</span>
+          </label>
+        </div>
+        <button class="button is-link" onclick="importBeerXml()" id="beerXmlImportBtn">Import</button>
+      </div>
+    </div>
+
     <!-- ── Brewfather Import ─────────────────────────── -->
     <div class="box" style="margin-top:1.5rem;">
       <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;"
@@ -337,16 +357,23 @@
         const item = document.createElement('div');
         item.className = 'bev-list-item' + (bev.id === currentId ? ' active' : '');
         item.onclick = () => editBeverage(bev.id);
+        const sourceTag = {brewfather: ' · BF', beerxml: ' · XML'}[bev.source] || '';
         item.innerHTML = `
           <div class="bev-list-left">
-            <div class="bev-color-dot" style="background:${bev.color || '#c9a849'};"></div>
+            <div class="bev-color-dot" style="background:${escapeHtml(bev.color || '#c9a849')};"></div>
             <div>
-              <div class="bev-list-name">${bev.name || 'Unnamed'}</div>
-              <div class="bev-list-meta">${bev.style || ''}${bev.abv ? ' · '+bev.abv+'%' : ''}${bev.source === 'brewfather' ? ' · BF' : ''}</div>
+              <div class="bev-list-name">${escapeHtml(bev.name || 'Unnamed')}</div>
+              <div class="bev-list-meta">${escapeHtml(bev.style || '')}${bev.abv ? ' · '+escapeHtml(bev.abv)+'%' : ''}${sourceTag}</div>
             </div>
           </div>`;
         container.appendChild(item);
       });
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, ch =>
+        ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch])
+      );
     }
 
     function addNew() {
@@ -470,6 +497,46 @@
         await loadBeverages();
       } catch (e) {
         showToast('Delete failed', 'danger');
+      }
+    }
+
+    // ── BeerXML import ────────────────────────────────
+
+    const beerXmlErrors = {
+      no_file: 'Choose a BeerXML file first.',
+      no_recipes: 'No recipes found in the file. Is it a BeerXML export?',
+      invalid_xml: 'The file is not valid XML.',
+      doctype_not_allowed: 'The file contains a DOCTYPE, which BeerXML files never need.',
+      file_too_large: 'The file is too large (max 5 MB).',
+    };
+
+    async function importBeerXml() {
+      const input = document.getElementById('beerXmlFile');
+      if (!input.files.length) {
+        showToast(beerXmlErrors.no_file, 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('beerXmlImportBtn');
+      btn.classList.add('is-loading');
+      const form = new FormData();
+      form.append('file', input.files[0]);
+
+      try {
+        const res = await fetch('/api/beerxml/import', {method: 'POST', body: form});
+        const data = await res.json();
+        if (!res.ok) throw new Error(beerXmlErrors[data.error] || data.error || res.status);
+
+        const names = data.imported.map(b => b.name || 'Unnamed').join(', ');
+        showToast(`Imported ${data.imported.length} beverage(s): ${names}`, 'success');
+        input.value = '';
+        document.getElementById('beerXmlFileName').textContent = 'No file selected';
+        await loadBeverages();
+        editBeverage(data.imported[0].id);
+      } catch (e) {
+        showToast('Import failed: ' + e.message, 'danger');
+      } finally {
+        btn.classList.remove('is-loading');
       }
     }
 

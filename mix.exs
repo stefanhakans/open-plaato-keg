@@ -34,7 +34,7 @@ defmodule OpenPlaatoKeg.MixProject do
 
   def application do
     [
-      extra_applications: [:logger],
+      extra_applications: [:logger, :xmerl],
       mod: {OpenPlaatoKeg, []}
     ]
   end

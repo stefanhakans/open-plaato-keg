@@ -37,7 +37,7 @@ defmodule OpenPlaatoKeg.BrewfatherApi do
       style: get_in(batch, ["recipe", "style", "name"]) || "",
       abv: to_string(batch["measuredAbv"] || batch["estimatedAbv"] || ""),
       ibu: to_string(get_in(batch, ["recipe", "ibu"]) || batch["estimatedIbu"] || ""),
-      color: srm_to_hex(srm),
+      color: OpenPlaatoKeg.SrmColor.to_hex(srm),
       srm: if(srm, do: to_string(srm), else: ""),
       description: batch["batchNotes"] || "",
       tasting_notes: batch["tasteNotes"] || "",
@@ -47,38 +47,4 @@ defmodule OpenPlaatoKeg.BrewfatherApi do
       brewfather_batch_id: batch["_id"] || ""
     }
   end
-
-  # SRM color lookup table (standard 40-entry scale)
-  @srm_colors [
-    {1,  "#FFE699"}, {2,  "#FFD878"}, {3,  "#FFCA5A"}, {4,  "#FFBF42"},
-    {5,  "#FBB123"}, {6,  "#F8A600"}, {7,  "#F39C00"}, {8,  "#EA8F00"},
-    {9,  "#E58500"}, {10, "#DE7C00"}, {11, "#D77200"}, {12, "#CF6900"},
-    {13, "#CB6200"}, {14, "#C35900"}, {15, "#BB5100"}, {16, "#B54C00"},
-    {17, "#B04500"}, {18, "#A63E00"}, {19, "#A13700"}, {20, "#9B3200"},
-    {21, "#952D00"}, {22, "#8E2900"}, {23, "#882300"}, {24, "#821E00"},
-    {25, "#7B1A00"}, {26, "#771900"}, {27, "#701400"}, {28, "#6A0F00"},
-    {29, "#640B00"}, {30, "#5E0800"}, {31, "#590600"}, {32, "#560403"},
-    {33, "#530403"}, {34, "#500403"}, {35, "#4D0403"}, {36, "#4A0403"},
-    {37, "#470304"}, {38, "#440304"}, {39, "#410304"}, {40, "#3D0304"}
-  ]
-
-  defp srm_to_hex(nil), do: "#c9a849"
-
-  defp srm_to_hex(srm) when is_number(srm) do
-    srm_int = srm |> round() |> max(1) |> min(40)
-
-    case Enum.find(@srm_colors, fn {s, _} -> s == srm_int end) do
-      {_, hex} -> hex
-      nil -> "#c9a849"
-    end
-  end
-
-  defp srm_to_hex(srm) when is_binary(srm) do
-    case Float.parse(srm) do
-      {f, _} -> srm_to_hex(f)
-      :error -> "#c9a849"
-    end
-  end
-
-  defp srm_to_hex(_), do: "#c9a849"
 end

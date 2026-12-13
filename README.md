@@ -283,6 +283,7 @@ Configure airlocks and fermentation integrations:
 Manage a library of beers and beverages to reuse across tap setups:
 - Add, edit, and delete beverages with name, brewery, style, ABV, IBU, OG, FG, SRM color, description, and tasting notes
 - Import directly from Brewfather batches (requires Brewfather credentials in Settings)
+- Import recipes from a BeerXML file, as exported by Grainfather, Brewfather, BeerSmith and most other brewing software
 
 ### Android Companion App
 
@@ -600,6 +601,15 @@ Send commands to a connected keg:
 #### `POST /api/beverages/:id/delete`
 
 * **Description:** Delete a beverage from the library.
+
+### BeerXML Import API
+
+#### `POST /api/beerxml/import`
+
+* **Description:** Import every recipe in a BeerXML 1.0 file as a beverage in the local library. Name, brewer, style, OG, FG, ABV, IBU, color and notes are mapped; measured OG/FG are preferred over estimates, and ABV is calculated from OG/FG when the file has none.
+* **Body:** `multipart/form-data` with the file in a field named `file`, e.g. `curl -F "file=@recipe.xml" http://localhost:8085/api/beerxml/import`
+* **Response:** `{ "status": "ok", "imported": [{ "id": "b4eac4f7", "name": "Session IPA" }] }`
+* **Errors (400):** `{ "error": "no_file" | "no_recipes" | "invalid_xml" | "doctype_not_allowed" | "file_too_large" | "unreadable_file" }`
 
 ### Brewfather Import API
 

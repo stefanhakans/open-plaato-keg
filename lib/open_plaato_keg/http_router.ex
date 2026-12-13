@@ -996,6 +996,31 @@ defmodule OpenPlaatoKeg.HttpRouter do
   end
 
   # ============================================
+  # BeerXML file import (Grainfather, Brewfather, BeerSmith, ...)
+  # ============================================
+
+  post "api/beerxml/import" do
+    with %{"file" => %Plug.Upload{path: path}} <- conn.body_params,
+         {:ok, xml} <- File.read(path),
+         {:ok, beverages} <- OpenPlaatoKeg.BeerXml.parse(xml) do
+      created_at = to_string(DateTime.utc_now())
+
+      imported =
+        Enum.map(beverages, fn bev ->
+          id = BeverageDB.generate_id()
+          BeverageDB.put(id, Map.put(bev, :created_at, created_at))
+          %{id: id, name: bev.name}
+        end)
+
+      json_response(conn, 200, %{status: "ok", imported: imported})
+    else
+      {:error, reason} when is_binary(reason) -> json_response(conn, 400, %{error: reason})
+      {:error, _file_error} -> json_response(conn, 400, %{error: "unreadable_file"})
+      _ -> json_response(conn, 400, %{error: "no_file"})
+    end
+  end
+
+  # ============================================
   # Brewfather API credentials + batch import
   # ============================================
 
