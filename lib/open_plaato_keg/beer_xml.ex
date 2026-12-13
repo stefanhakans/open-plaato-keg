@@ -9,6 +9,8 @@ defmodule OpenPlaatoKeg.BeerXml do
   entity-expansion attacks.
   """
 
+  alias OpenPlaatoKeg.BeverageFields
+
   @max_size 5_000_000
 
   @doc """
@@ -91,69 +93,42 @@ defmodule OpenPlaatoKeg.BeerXml do
   def recipe_to_beverage(recipe) do
     og = gravity(recipe, ["OG", "EST_OG"])
     fg = gravity(recipe, ["FG", "EST_FG"])
-    abv = number(recipe, ["ABV", "EST_ABV"]) || calculated_abv(og, fg)
+    abv = number(recipe, ["ABV", "EST_ABV"]) || BeverageFields.abv(og, fg)
     srm = color_srm(text(recipe, "EST_COLOR"))
 
     %{
       name: text(recipe, "NAME"),
       brewery: text(recipe, "BREWER"),
       style: recipe |> child("STYLE") |> text("NAME"),
-      abv: format(abv, 1),
-      ibu: format(number(recipe, ["IBU", "EST_IBU"]), 0),
+      abv: BeverageFields.format(abv, 1),
+      ibu: BeverageFields.format(number(recipe, ["IBU", "EST_IBU"]), 0),
       color: OpenPlaatoKeg.SrmColor.to_hex(srm),
-      srm: format(srm, 1),
+      srm: BeverageFields.format(srm, 1),
       description: text(recipe, "NOTES"),
       tasting_notes: text(recipe, "TASTE_NOTES"),
-      og: format(og, 3),
-      fg: format(fg, 3),
+      og: BeverageFields.format(og, 3),
+      fg: BeverageFields.format(fg, 3),
       source: "beerxml",
       brewfather_batch_id: ""
     }
   end
 
   # First field (in priority order) holding a plausible specific gravity.
-  # Measured OG/FG win over the EST_ display fields; measured values of 0 or
-  # 1.000 usually mean "not measured" and are skipped. Gravity points
-  # ("1057") are converted to SG.
+  # Measured OG/FG win over the EST_ display fields; unmeasured values
+  # (0, 1.000) are skipped.
   defp gravity(recipe, fields) do
-    Enum.find_value(fields, fn field ->
-      case parse_number(text(recipe, field)) do
-        sg when is_float(sg) and sg > 1.0 and sg < 1.2 -> sg
-        points when is_float(points) and points > 1000 and points < 1200 -> points / 1000
-        _ -> nil
-      end
-    end)
+    Enum.find_value(fields, fn field -> BeverageFields.gravity(text(recipe, field)) end)
   end
 
   defp number(recipe, fields) do
-    Enum.find_value(fields, fn field -> parse_number(text(recipe, field)) end)
+    Enum.find_value(fields, fn field -> BeverageFields.parse_number(text(recipe, field)) end)
   end
-
-  # Same formula as manual beverage entry in the HTTP router.
-  defp calculated_abv(og, fg) when is_float(og) and is_float(fg), do: (og - fg) * 131.25
-  defp calculated_abv(_, _), do: nil
 
   # BeerXML color is SRM; display fields may carry a unit ("12 EBC").
   defp color_srm(raw) do
-    case parse_number(raw) do
+    case BeverageFields.parse_number(raw) do
       nil -> nil
       value -> if raw =~ ~r/EBC/i, do: value / 1.97, else: value
     end
   end
-
-  # Leading number in a field, tolerating units ("6.2 %") and decimal commas.
-  defp parse_number(raw) do
-    case Regex.run(~r/-?\d+(?:[.,]\d+)?/, raw) do
-      [match] ->
-        {value, ""} = match |> String.replace(",", ".") |> Float.parse()
-        value
-
-      nil ->
-        nil
-    end
-  end
-
-  defp format(nil, _decimals), do: ""
-  defp format(value, 0), do: value |> round() |> Integer.to_string()
-  defp format(value, decimals), do: :erlang.float_to_binary(value / 1, decimals: decimals)
 end

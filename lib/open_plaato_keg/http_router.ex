@@ -43,7 +43,8 @@ defmodule OpenPlaatoKeg.HttpRouter do
   # ============================================
 
   get "api/config" do
-    json_response(conn, 200, OpenPlaatoKeg.AppConfig.all())
+    # The Grainfather login token grants access to the user's Grainfather account.
+    json_response(conn, 200, Map.delete(OpenPlaatoKeg.AppConfig.all(), :grainfather_api_token))
   end
 
   get "api/config/home-page" do
@@ -1099,6 +1100,87 @@ defmodule OpenPlaatoKeg.HttpRouter do
   end
 
   # ============================================
+  # Grainfather login + recipe / brew session import
+  # Only the login token is stored, never the password.
+  # ============================================
+
+  get "api/config/grainfather" do
+    token = OpenPlaatoKeg.AppConfig.get(:grainfather_api_token, "")
+
+    json_response(conn, 200, %{
+      connected: is_binary(token) && token != "",
+      name: OpenPlaatoKeg.AppConfig.get(:grainfather_user_name, "")
+    })
+  end
+
+  post "api/config/grainfather" do
+    p = conn.body_params || %{}
+    email = to_string(p["email"] || "") |> String.trim()
+    password = to_string(p["password"] || "")
+
+    if email == "" || password == "" do
+      json_response(conn, 400, %{error: "missing_credentials"})
+    else
+      case OpenPlaatoKeg.GrainfatherApi.login(email, password) do
+        {:ok, %{token: token, name: name}} ->
+          OpenPlaatoKeg.AppConfig.put(:grainfather_api_token, token)
+          OpenPlaatoKeg.AppConfig.put(:grainfather_user_name, name)
+          json_response(conn, 200, %{connected: true, name: name})
+
+        {:error, "invalid_credentials"} ->
+          json_response(conn, 401, %{error: "invalid_credentials"})
+
+        {:error, reason} ->
+          json_response(conn, 502, %{error: reason})
+      end
+    end
+  end
+
+  post "api/config/grainfather/disconnect" do
+    OpenPlaatoKeg.AppConfig.put(:grainfather_api_token, "")
+    OpenPlaatoKeg.AppConfig.put(:grainfather_user_name, "")
+    json_response(conn, 200, %{connected: false})
+  end
+
+  get "api/grainfather/brew-sessions" do
+    with_grainfather_token(conn, fn token ->
+      with {:ok, sessions} <- OpenPlaatoKeg.GrainfatherApi.list_brew_sessions(token) do
+        {:ok, Enum.map(sessions, &OpenPlaatoKeg.GrainfatherApi.session_summary/1)}
+      end
+    end)
+  end
+
+  get "api/grainfather/recipes" do
+    with_grainfather_token(conn, fn token ->
+      with {:ok, recipes} <- OpenPlaatoKeg.GrainfatherApi.list_recipes(token) do
+        {:ok, Enum.map(recipes, &OpenPlaatoKeg.GrainfatherApi.recipe_summary/1)}
+      end
+    end)
+  end
+
+  post "api/grainfather/import/recipe/:recipe_id" do
+    recipe_id = conn.params["recipe_id"]
+
+    with_grainfather_token(conn, fn token ->
+      with {:ok, recipe} <- OpenPlaatoKeg.GrainfatherApi.get_recipe(token, recipe_id) do
+        {:ok, store_imported_beverage(OpenPlaatoKeg.GrainfatherApi.recipe_to_beverage(recipe))}
+      end
+    end)
+  end
+
+  post "api/grainfather/import/brew-session/:recipe_id/:session_id" do
+    %{"recipe_id" => recipe_id, "session_id" => session_id} = conn.params
+
+    with_grainfather_token(conn, fn token ->
+      with {:ok, session} <- OpenPlaatoKeg.GrainfatherApi.get_brew_session(token, recipe_id, session_id),
+           {:ok, recipe} <- OpenPlaatoKeg.GrainfatherApi.get_recipe(token, recipe_id) do
+        beverage = OpenPlaatoKeg.GrainfatherApi.brew_session_to_beverage(session, recipe)
+        {:ok, store_imported_beverage(beverage)}
+      end
+    end)
+  end
+
+  # ============================================
   # Watchtower / Software Update
   # ============================================
 
@@ -1404,6 +1486,37 @@ defmodule OpenPlaatoKeg.HttpRouter do
     conn
     |> put_resp_content_type("application/json")
     |> send_resp(status, Poison.encode!(data))
+  end
+
+  # Runs fun with the stored Grainfather token and turns its result into a
+  # response. A rejected token is cleared, so the page asks to log in again.
+  defp with_grainfather_token(conn, fun) do
+    case OpenPlaatoKeg.AppConfig.get(:grainfather_api_token, "") do
+      token when is_binary(token) and token != "" ->
+        case fun.(token) do
+          {:ok, data} ->
+            json_response(conn, 200, data)
+
+          {:error, "unauthorized"} ->
+            OpenPlaatoKeg.AppConfig.put(:grainfather_api_token, "")
+            json_response(conn, 401, %{error: "not_connected"})
+
+          {:error, "invalid_id"} ->
+            json_response(conn, 400, %{error: "invalid_id"})
+
+          {:error, reason} ->
+            json_response(conn, 502, %{error: reason})
+        end
+
+      _ ->
+        json_response(conn, 401, %{error: "not_connected"})
+    end
+  end
+
+  defp store_imported_beverage(beverage) do
+    id = BeverageDB.generate_id()
+    BeverageDB.put(id, Map.put(beverage, :created_at, to_string(DateTime.utc_now())))
+    %{status: "ok", id: id, name: beverage.name}
   end
 
   # Airlock: accept number or string that parses as a complete number (no trailing junk); return string for storage/metrics

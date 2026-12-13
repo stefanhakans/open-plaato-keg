@@ -240,6 +240,52 @@
       </div>
     </div>
 
+    <!-- ── Grainfather Import ────────────────────────── -->
+    <div class="box" style="margin-top:1.5rem;">
+      <h2 class="title is-5">Grainfather Import</h2>
+      <p class="help" style="margin-bottom:1rem;">
+        Import brew sessions or recipes from your Grainfather account. Your password is only used to log in and is never stored;
+        the server keeps a login token. Uses Grainfather's unofficial API, which may change without notice.
+      </p>
+
+      <div id="gfLogin">
+        <div class="columns">
+          <div class="column">
+            <div class="field">
+              <label class="label">Email</label>
+              <div class="control">
+                <input class="input" type="email" id="gfEmail" placeholder="Grainfather account email" autocomplete="username" />
+              </div>
+            </div>
+          </div>
+          <div class="column">
+            <div class="field">
+              <label class="label">Password</label>
+              <div class="control">
+                <input class="input" type="password" id="gfPassword" placeholder="Grainfather password" autocomplete="current-password"
+                       onkeydown="if (event.key === 'Enter') connectGrainfather()" />
+              </div>
+            </div>
+          </div>
+          <div class="column is-narrow" style="display:flex;align-items:flex-end;padding-bottom:0.75rem;">
+            <button class="button is-info" onclick="connectGrainfather()" id="gfConnectBtn">Log in</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="gfConnected" style="display:none;">
+        <p style="margin-bottom:0.75rem;">
+          Logged in<span id="gfUserName"></span>.
+          <a href="#" onclick="disconnectGrainfather(); return false;" style="margin-left:0.5rem;">Log out</a>
+        </p>
+        <div class="buttons">
+          <button class="button is-link" onclick="browseGrainfather('brew-sessions')" id="gfSessionsBtn">Browse Brew Sessions</button>
+          <button class="button is-link is-light" onclick="browseGrainfather('recipes')" id="gfRecipesBtn">Browse Recipes</button>
+        </div>
+        <div id="gfTable" style="margin-top:1rem;"></div>
+      </div>
+    </div>
+
     <!-- ── BeerXML Import ────────────────────────────── -->
     <div class="box" style="margin-top:1.5rem;">
       <h2 class="title is-5">BeerXML Import</h2>
@@ -357,7 +403,7 @@
         const item = document.createElement('div');
         item.className = 'bev-list-item' + (bev.id === currentId ? ' active' : '');
         item.onclick = () => editBeverage(bev.id);
-        const sourceTag = {brewfather: ' · BF', beerxml: ' · XML'}[bev.source] || '';
+        const sourceTag = {brewfather: ' · BF', grainfather: ' · GF', beerxml: ' · XML'}[bev.source] || '';
         item.innerHTML = `
           <div class="bev-list-left">
             <div class="bev-color-dot" style="background:${escapeHtml(bev.color || '#c9a849')};"></div>
@@ -506,6 +552,138 @@
       }
     }
 
+    // ── Grainfather import ────────────────────────────
+
+    const grainfatherErrors = {
+      missing_credentials: 'Enter your Grainfather email and password.',
+      invalid_credentials: 'Grainfather rejected the email or password.',
+      not_connected: 'Not logged in to Grainfather (or the login expired). Please log in again.',
+    };
+
+    function showGrainfatherState(connected, name) {
+      document.getElementById('gfLogin').style.display = connected ? 'none' : '';
+      document.getElementById('gfConnected').style.display = connected ? '' : 'none';
+      document.getElementById('gfUserName').textContent = name ? ` as ${name}` : '';
+      if (!connected) document.getElementById('gfTable').innerHTML = '';
+    }
+
+    async function loadGrainfatherStatus() {
+      try {
+        const res = await fetch('/api/config/grainfather');
+        const data = await res.json();
+        showGrainfatherState(data.connected, data.name);
+      } catch (_) {}
+    }
+
+    async function connectGrainfather() {
+      const email = document.getElementById('gfEmail').value.trim();
+      const passwordInput = document.getElementById('gfPassword');
+      const btn = document.getElementById('gfConnectBtn');
+      btn.classList.add('is-loading');
+
+      try {
+        const res = await fetch('/api/config/grainfather', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({email, password: passwordInput.value}),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(grainfatherErrors[data.error] || data.error || res.status);
+        passwordInput.value = '';
+        showGrainfatherState(true, data.name);
+        showToast('Logged in to Grainfather', 'success');
+      } catch (e) {
+        showToast('Login failed: ' + e.message, 'danger');
+      } finally {
+        btn.classList.remove('is-loading');
+      }
+    }
+
+    async function disconnectGrainfather() {
+      await fetch('/api/config/grainfather/disconnect', {method: 'POST'});
+      showGrainfatherState(false, '');
+      showToast('Logged out of Grainfather', 'info');
+    }
+
+    async function browseGrainfather(kind) {
+      const btn = document.getElementById(kind === 'recipes' ? 'gfRecipesBtn' : 'gfSessionsBtn');
+      const table = document.getElementById('gfTable');
+      btn.classList.add('is-loading');
+      table.innerHTML = '';
+
+      try {
+        const res = await fetch(`/api/grainfather/${kind}`);
+        const data = await res.json();
+        if (res.status === 401) {
+          showGrainfatherState(false, '');
+          throw new Error(grainfatherErrors.not_connected);
+        }
+        if (!res.ok) throw new Error(data.error || res.status);
+
+        if (!data.length) {
+          table.innerHTML = `<p class="has-text-grey">No ${kind === 'recipes' ? 'recipes' : 'brew sessions'} found.</p>`;
+          return;
+        }
+
+        const rows = kind === 'recipes'
+          ? data.map(r => `
+              <tr>
+                <td>${escapeHtml(r.name || '')}</td>
+                <td><span class="tag">${escapeHtml(r.status || '')}</span></td>
+                <td><button class="button is-small is-info" data-recipe="${escapeHtml(r.id)}"
+                            onclick="importGrainfather(this)">Import</button></td>
+              </tr>`).join('')
+          : data.map(s => `
+              <tr>
+                <td>${escapeHtml(s.name || '')}${s.batch_number != null ? ' #' + escapeHtml(s.batch_number) : ''}</td>
+                <td>${escapeHtml(s.style || '')}</td>
+                <td>${escapeHtml(s.og || '')}${s.fg ? ' → ' + escapeHtml(s.fg) : ''}</td>
+                <td><span class="tag">${escapeHtml(s.status || '')}</span></td>
+                <td><button class="button is-small is-info" data-recipe="${escapeHtml(s.recipe_id)}" data-session="${escapeHtml(s.id)}"
+                            onclick="importGrainfather(this)">Import</button></td>
+              </tr>`).join('');
+
+        const head = kind === 'recipes'
+          ? '<th>Recipe</th><th>Status</th><th></th>'
+          : '<th>Brew session</th><th>Style</th><th>Measured OG → FG</th><th>Status</th><th></th>';
+
+        table.innerHTML = `
+          <table class="table is-fullwidth is-hoverable batch-table">
+            <thead><tr>${head}</tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+      } catch (e) {
+        table.innerHTML = `<p class="has-text-danger">${escapeHtml(e.message)}</p>`;
+      } finally {
+        btn.classList.remove('is-loading');
+      }
+    }
+
+    async function importGrainfather(button) {
+      const {recipe, session} = button.dataset;
+      const url = session
+        ? `/api/grainfather/import/brew-session/${encodeURIComponent(recipe)}/${encodeURIComponent(session)}`
+        : `/api/grainfather/import/recipe/${encodeURIComponent(recipe)}`;
+      button.classList.add('is-loading');
+
+      try {
+        const res = await fetch(url, {method: 'POST'});
+        const data = await res.json();
+        if (res.status === 401) {
+          showGrainfatherState(false, '');
+          throw new Error(grainfatherErrors.not_connected);
+        }
+        if (!res.ok) throw new Error(data.error || res.status);
+        showToast(`Imported ${data.name || 'beverage'}`, 'success');
+        await loadBeverages();
+        editBeverage(data.id);
+      } catch (e) {
+        showToast('Import failed: ' + e.message, 'danger');
+      } finally {
+        button.classList.remove('is-loading');
+      }
+    }
+
     // ── BeerXML import ────────────────────────────────
 
     const beerXmlErrors = {
@@ -648,6 +826,7 @@
     initSwatches();
     loadBeverages();
     loadBrewfatherStatus();
+    loadGrainfatherStatus();
   </script>
 </body>
 </html>
