@@ -389,6 +389,24 @@
       populateDropdowns();
     }
 
+    // The library may change in another tab ("Manage Library" opens one), so
+    // re-fetch it whenever a tap is opened or this tab regains focus.
+    async function refreshBeverages() {
+      try {
+        const res = await fetch('/api/beverages');
+        if (!res.ok) return;
+        allBeverages = await res.json();
+        loadBeverages();
+      } catch (_) {
+        // Keep the list we already have.
+      }
+    }
+
+    window.addEventListener('focus', refreshBeverages);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') refreshBeverages();
+    });
+
     function loadBeverages() {
       const sel = document.getElementById('beverageSelect');
       const prev = sel.value;
@@ -545,6 +563,7 @@
       document.getElementById('formTitle').textContent = tap.name ? `Editing: ${tap.name}` : 'New Tap';
       document.getElementById('beverageSelect').value = '';
       loadBeverages();
+      refreshBeverages();
 
       document.getElementById('tapNumber').value    = tap.tap_number || '';
       document.getElementById('beerName').value     = tap.name || '';

@@ -454,6 +454,9 @@
       const name = document.getElementById('bevName').value.trim();
       if (!name) { showToast('Name is required', 'warning'); return; }
 
+      // Fields the form doesn't show must survive a save, or the server clears them.
+      const existing = allBeverages.find(b => b.id === currentId) || {};
+
       const body = {
         name,
         brewery:       document.getElementById('bevBrewery').value.trim(),
@@ -465,7 +468,10 @@
         tasting_notes: document.getElementById('bevTastingNotes').value.trim(),
         og:            document.getElementById('bevOg').value.trim(),
         fg:            document.getElementById('bevFg').value.trim(),
-        source:        'manual',
+        source:        existing.source || 'manual',
+        srm:           existing.srm || '',
+        brewfather_batch_id: existing.brewfather_batch_id || '',
+        ...(existing.created_at ? {created_at: existing.created_at} : {}),
       };
 
       try {
