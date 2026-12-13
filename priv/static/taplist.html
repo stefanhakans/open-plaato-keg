@@ -501,7 +501,7 @@
         </div>
         <div class="card-info">
           <div class="tap-label-row">
-            <span class="tap-label">TAP ${escHtml(String(tap.tap_number || '?'))}</span>
+            <span class="tap-label">${escHtml((tap.tap_name || '').trim() || 'TAP ' + (tap.tap_number || '?'))}</span>
             ${isPouring ? '<span class="pouring-badge">● NOW POURING</span>' : ''}
           </div>
           <h2 class="beer-name">${escHtml(tap.name || 'Unnamed Beer')}</h2>

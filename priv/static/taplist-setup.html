@@ -107,12 +107,21 @@
           </div>
 
           <div class="columns">
-            <div class="column is-3">
+            <div class="column is-2">
               <div class="field">
                 <label class="label">Tap #</label>
                 <div class="control">
                   <input class="input" type="number" id="tapNumber" min="1" max="99" placeholder="1" />
                 </div>
+              </div>
+            </div>
+            <div class="column is-4">
+              <div class="field">
+                <label class="label">Tap Name <span class="has-text-grey">(optional)</span></label>
+                <div class="control">
+                  <input class="input" type="text" id="tapName" maxlength="60" placeholder="e.g. Keezer left" />
+                </div>
+                <p class="help">Shown instead of "Tap 1". The number still sets the order.</p>
               </div>
             </div>
             <div class="column">
@@ -389,6 +398,11 @@
       populateDropdowns();
     }
 
+    // "Keezer left" when the tap has a name, otherwise "Tap 1".
+    function tapLabel(tap) {
+      return (tap.tap_name || '').trim() || `Tap ${tap.tap_number || '?'}`;
+    }
+
     function escapeHtml(value) {
       return String(value).replace(/[&<>"']/g, ch =>
         ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch])
@@ -507,7 +521,7 @@
           <div class="tap-list-left">
             <div class="tap-color-dot" style="background:${escapeHtml(tap.color || '#c9a849')};"></div>
             <div>
-              <div class="tap-list-name">Tap ${escapeHtml(tap.tap_number || '?')} — ${escapeHtml(tap.name || 'Unnamed')}</div>
+              <div class="tap-list-name">${escapeHtml(tapLabel(tap))} — ${escapeHtml(tap.name || 'Unnamed')}</div>
               <div class="tap-list-meta">${escapeHtml(tap.style || '')}${tap.abv ? ' · '+escapeHtml(tap.abv)+'%' : ''}</div>
             </div>
           </div>
@@ -573,6 +587,7 @@
       refreshBeverages();
 
       document.getElementById('tapNumber').value    = tap.tap_number || '';
+      document.getElementById('tapName').value      = tap.tap_name || '';
       document.getElementById('beerName').value     = tap.name || '';
       document.getElementById('breweryName').value  = tap.brewery || '';
       document.getElementById('beerStyle').value    = tap.style || '';
@@ -615,6 +630,7 @@
 
       const body = {
         tap_number:    parseInt(document.getElementById('tapNumber').value) || 1,
+        tap_name:      document.getElementById('tapName').value.trim(),
         name,
         brewery:       document.getElementById('breweryName').value.trim(),
         style:         document.getElementById('beerStyle').value.trim(),

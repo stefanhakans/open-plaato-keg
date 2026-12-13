@@ -283,6 +283,7 @@ Configure airlocks and fermentation integrations:
 Manage a library of beers and beverages to reuse across tap setups:
 - Add, edit, and delete beverages with name, brewery, style, ABV, IBU, OG, FG, SRM color, description, and tasting notes
 - Import directly from Brewfather batches (requires Brewfather credentials in Settings)
+- Import Grainfather brew sessions or recipes (log in on the page; only a login token is stored, never the password)
 - Import recipes from a BeerXML file, as exported by Grainfather, Brewfather, BeerSmith and most other brewing software
 
 ### Android Companion App
@@ -536,8 +537,9 @@ Send commands to a connected keg:
 * **Body (POST):**
   ```json
   {
-    "name": "Basement Tap",
+    "name": "Hoppy IPA",
     "tap_number": 1,
+    "tap_name": "Basement Tap",
     "keg_id": "00000000000000000000000000000001",
     "brewery": "Home Brew Co",
     "description": "A hoppy IPA",
@@ -546,6 +548,7 @@ Send commands to a connected keg:
     "handle_image": "my-tap.jpg"
   }
   ```
+* `name` is the beer on the tap. `tap_name` is an optional name for the tap itself (max 60 characters), shown instead of "Tap 1" on the tap list; `tap_number` still sets the order.
 
 #### `/api/taps/:id/delete`
 
@@ -602,14 +605,44 @@ Send commands to a connected keg:
 
 * **Description:** Delete a beverage from the library.
 
+### Grainfather Import API
+
+Uses Grainfather's private community API (as documented by the reverse-engineered [grainfather_integration](https://github.com/fidley/grainfather_integration)); it may change without notice. Only the login token is stored in `app_config.json`, never the password, and the token is not returned by `GET /api/config`. A token that Grainfather rejects is cleared.
+
+State-changing calls (`POST`) must send an `X-Requested-With` header (any value). Browsers can't send it cross-site without a CORS preflight, which the server never grants, so other web pages can't forge these requests.
+
+#### `GET /api/config/grainfather`
+
+* **Response:** `{ "connected": true, "name": "Account name" }`
+
+#### `POST /api/config/grainfather`
+
+* **Description:** Log in to Grainfather and store the login token.
+* **Body:** `{ "email": "...", "password": "..." }`
+* **Errors:** `400 missing_credentials`, `401 invalid_credentials`, `403 cross_site_request`
+
+#### `POST /api/config/grainfather/disconnect`
+
+* **Description:** Forget the stored token.
+
+#### `GET /api/grainfather/brew-sessions` / `GET /api/grainfather/recipes`
+
+* **Description:** List brew sessions (up to 50, with measured OG/FG and status) or recipes.
+* **Errors:** `401 not_connected` when not logged in or the token expired.
+
+#### `POST /api/grainfather/import/brew-session/:recipe_id/:session_id` / `POST /api/grainfather/import/recipe/:recipe_id`
+
+* **Description:** Import a brew session or recipe as a beverage. Brew sessions use their measured OG/FG (and ABV calculated from them) when present, otherwise the recipe's values.
+* **Response:** `{ "status": "ok", "id": "b4eac4f7", "name": "Session IPA" }`
+
 ### BeerXML Import API
 
 #### `POST /api/beerxml/import`
 
 * **Description:** Import every recipe in a BeerXML 1.0 file as a beverage in the local library. Name, brewer, style, OG, FG, ABV, IBU, color and notes are mapped; measured OG/FG are preferred over estimates, and ABV is calculated from OG/FG when the file has none.
-* **Body:** `multipart/form-data` with the file in a field named `file`, e.g. `curl -F "file=@recipe.xml" http://localhost:8085/api/beerxml/import`
+* **Body:** `multipart/form-data` with the file in a field named `file`, plus an `X-Requested-With` header (see above), e.g. `curl -H "X-Requested-With: curl" -F "file=@recipe.xml" http://localhost:8085/api/beerxml/import`
 * **Response:** `{ "status": "ok", "imported": [{ "id": "b4eac4f7", "name": "Session IPA" }] }`
-* **Errors (400):** `{ "error": "no_file" | "no_recipes" | "invalid_xml" | "doctype_not_allowed" | "file_too_large" | "unreadable_file" }`
+* **Errors:** `400` with `{ "error": "no_file" | "no_recipes" | "invalid_xml" | "unsupported_encoding" | "doctype_not_allowed" | "file_too_large" | "unreadable_file" }`, or `403 cross_site_request`
 
 ### Brewfather Import API
 

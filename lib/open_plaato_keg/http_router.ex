@@ -748,6 +748,8 @@ defmodule OpenPlaatoKeg.HttpRouter do
 
     data = %{
       tap_number: parse_int_or_nil(p["tap_number"]),
+      # Optional display name for the tap itself ("Keezer left"); the number still sets the order.
+      tap_name: to_string(p["tap_name"] || "") |> String.trim() |> String.slice(0, 60),
       name: to_string(p["name"] || ""),
       brewery: to_string(p["brewery"] || ""),
       style: to_string(p["style"] || ""),
