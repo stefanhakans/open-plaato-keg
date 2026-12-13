@@ -1,0 +1,26 @@
+# Dependabot: security alerts plus regular update PRs.
+# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+version: 2
+updates:
+  # Elixir/Hex dependencies (mix.exs / mix.lock)
+  - package-ecosystem: "mix"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      # One PR for the HTTP stack, which tends to move together
+      http-stack:
+        patterns: ["bandit", "thousand_island", "plug", "plug_crypto", "websock*", "req", "finch", "mint", "hpax"]
+
+  # Actions used by the release and Docker publish workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+
+  # Base images in the Dockerfile
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "monthly"
