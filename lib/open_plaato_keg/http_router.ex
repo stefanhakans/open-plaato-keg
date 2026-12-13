@@ -1001,7 +1001,8 @@ defmodule OpenPlaatoKeg.HttpRouter do
   # ============================================
 
   post "api/beerxml/import" do
-    with %{"file" => %Plug.Upload{path: path}} <- conn.body_params,
+    with :ok <- require_same_origin(conn),
+         %{"file" => %Plug.Upload{path: path}} <- conn.body_params,
          {:ok, xml} <- File.read(path),
          {:ok, beverages} <- OpenPlaatoKeg.BeerXml.parse(xml) do
       created_at = to_string(DateTime.utc_now())
@@ -1015,6 +1016,7 @@ defmodule OpenPlaatoKeg.HttpRouter do
 
       json_response(conn, 200, %{status: "ok", imported: imported})
     else
+      {:error, :cross_site} -> json_response(conn, 403, %{error: "cross_site_request"})
       {:error, reason} when is_binary(reason) -> json_response(conn, 400, %{error: reason})
       {:error, _file_error} -> json_response(conn, 400, %{error: "unreadable_file"})
       _ -> json_response(conn, 400, %{error: "no_file"})
@@ -1118,32 +1120,41 @@ defmodule OpenPlaatoKeg.HttpRouter do
     email = to_string(p["email"] || "") |> String.trim()
     password = to_string(p["password"] || "")
 
-    if email == "" || password == "" do
-      json_response(conn, 400, %{error: "missing_credentials"})
-    else
-      case OpenPlaatoKeg.GrainfatherApi.login(email, password) do
-        {:ok, %{token: token, name: name}} ->
-          OpenPlaatoKeg.AppConfig.put(:grainfather_api_token, token)
-          OpenPlaatoKeg.AppConfig.put(:grainfather_user_name, name)
-          json_response(conn, 200, %{connected: true, name: name})
+    cond do
+      require_same_origin(conn) != :ok ->
+        json_response(conn, 403, %{error: "cross_site_request"})
 
-        {:error, "invalid_credentials"} ->
-          json_response(conn, 401, %{error: "invalid_credentials"})
+      email == "" || password == "" ->
+        json_response(conn, 400, %{error: "missing_credentials"})
 
-        {:error, reason} ->
-          json_response(conn, 502, %{error: reason})
-      end
+      true ->
+        case OpenPlaatoKeg.GrainfatherApi.login(email, password) do
+          {:ok, %{token: token, name: name}} ->
+            OpenPlaatoKeg.AppConfig.put(:grainfather_api_token, token)
+            OpenPlaatoKeg.AppConfig.put(:grainfather_user_name, name)
+            json_response(conn, 200, %{connected: true, name: name})
+
+          {:error, "invalid_credentials"} ->
+            json_response(conn, 401, %{error: "invalid_credentials"})
+
+          {:error, reason} ->
+            json_response(conn, 502, %{error: reason})
+        end
     end
   end
 
   post "api/config/grainfather/disconnect" do
-    OpenPlaatoKeg.AppConfig.put(:grainfather_api_token, "")
-    OpenPlaatoKeg.AppConfig.put(:grainfather_user_name, "")
-    json_response(conn, 200, %{connected: false})
+    if require_same_origin(conn) == :ok do
+      OpenPlaatoKeg.AppConfig.put(:grainfather_api_token, "")
+      OpenPlaatoKeg.AppConfig.put(:grainfather_user_name, "")
+      json_response(conn, 200, %{connected: false})
+    else
+      json_response(conn, 403, %{error: "cross_site_request"})
+    end
   end
 
   get "api/grainfather/brew-sessions" do
-    with_grainfather_token(conn, fn token ->
+    with_grainfather_token(conn, :read, fn token ->
       with {:ok, sessions} <- OpenPlaatoKeg.GrainfatherApi.list_brew_sessions(token) do
         {:ok, Enum.map(sessions, &OpenPlaatoKeg.GrainfatherApi.session_summary/1)}
       end
@@ -1151,7 +1162,7 @@ defmodule OpenPlaatoKeg.HttpRouter do
   end
 
   get "api/grainfather/recipes" do
-    with_grainfather_token(conn, fn token ->
+    with_grainfather_token(conn, :read, fn token ->
       with {:ok, recipes} <- OpenPlaatoKeg.GrainfatherApi.list_recipes(token) do
         {:ok, Enum.map(recipes, &OpenPlaatoKeg.GrainfatherApi.recipe_summary/1)}
       end
@@ -1161,7 +1172,7 @@ defmodule OpenPlaatoKeg.HttpRouter do
   post "api/grainfather/import/recipe/:recipe_id" do
     recipe_id = conn.params["recipe_id"]
 
-    with_grainfather_token(conn, fn token ->
+    with_grainfather_token(conn, :write, fn token ->
       with {:ok, recipe} <- OpenPlaatoKeg.GrainfatherApi.get_recipe(token, recipe_id) do
         {:ok, store_imported_beverage(OpenPlaatoKeg.GrainfatherApi.recipe_to_beverage(recipe))}
       end
@@ -1171,7 +1182,7 @@ defmodule OpenPlaatoKeg.HttpRouter do
   post "api/grainfather/import/brew-session/:recipe_id/:session_id" do
     %{"recipe_id" => recipe_id, "session_id" => session_id} = conn.params
 
-    with_grainfather_token(conn, fn token ->
+    with_grainfather_token(conn, :write, fn token ->
       with {:ok, session} <- OpenPlaatoKeg.GrainfatherApi.get_brew_session(token, recipe_id, session_id),
            {:ok, recipe} <- OpenPlaatoKeg.GrainfatherApi.get_recipe(token, recipe_id) do
         beverage = OpenPlaatoKeg.GrainfatherApi.brew_session_to_beverage(session, recipe)
@@ -1488,11 +1499,25 @@ defmodule OpenPlaatoKeg.HttpRouter do
     |> send_resp(status, Poison.encode!(data))
   end
 
+  # Cross-site request guard for endpoints that change state. Browsers only
+  # send a custom header cross-origin after a CORS preflight, which this
+  # server never grants, so a foreign web page cannot forge these requests.
+  # The beverages page sends the header on every such call.
+  defp require_same_origin(conn) do
+    if get_req_header(conn, "x-requested-with") == [], do: {:error, :cross_site}, else: :ok
+  end
+
   # Runs fun with the stored Grainfather token and turns its result into a
   # response. A rejected token is cleared, so the page asks to log in again.
-  defp with_grainfather_token(conn, fun) do
-    case OpenPlaatoKeg.AppConfig.get(:grainfather_api_token, "") do
-      token when is_binary(token) and token != "" ->
+  # :write calls must also pass the cross-site request guard.
+  defp with_grainfather_token(conn, access, fun) do
+    token = OpenPlaatoKeg.AppConfig.get(:grainfather_api_token, "")
+
+    cond do
+      access == :write and require_same_origin(conn) != :ok ->
+        json_response(conn, 403, %{error: "cross_site_request"})
+
+      is_binary(token) and token != "" ->
         case fun.(token) do
           {:ok, data} ->
             json_response(conn, 200, data)
@@ -1508,7 +1533,7 @@ defmodule OpenPlaatoKeg.HttpRouter do
             json_response(conn, 502, %{error: reason})
         end
 
-      _ ->
+      true ->
         json_response(conn, 401, %{error: "not_connected"})
     end
   end

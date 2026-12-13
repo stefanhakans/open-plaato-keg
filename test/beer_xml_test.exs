@@ -110,6 +110,13 @@ defmodule OpenPlaatoKeg.BeerXmlTest do
       assert {:error, "doctype_not_allowed"} = BeerXml.parse(xml)
     end
 
+    test "UTF-16 documents, which could hide a DOCTYPE from the check" do
+      doc = ~s(<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE r [<!ENTITY a "x">]><RECIPES><RECIPE><NAME>&a;</NAME></RECIPE></RECIPES>)
+      utf16 = <<0xFF, 0xFE>> <> :unicode.characters_to_binary(doc, :utf8, {:utf16, :little})
+
+      assert {:error, "unsupported_encoding"} = BeerXml.parse(utf16)
+    end
+
     test "oversized files" do
       assert {:error, "file_too_large"} = BeerXml.parse(String.duplicate(" ", 5_000_001))
     end

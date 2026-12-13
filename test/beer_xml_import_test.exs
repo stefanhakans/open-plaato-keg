@@ -19,10 +19,13 @@ defmodule OpenPlaatoKeg.BeerXmlImportTest do
     end)
   end
 
-  defp upload(path) do
+  defp upload(path, headers \\ [{"x-requested-with", "open-plaato-keg"}]) do
     upload = %Plug.Upload{path: path, filename: Path.basename(path), content_type: "text/xml"}
 
-    conn(:post, "/api/beerxml/import", %{"file" => upload})
+    headers
+    |> Enum.reduce(conn(:post, "/api/beerxml/import", %{"file" => upload}), fn {k, v}, conn ->
+      put_req_header(conn, k, v)
+    end)
     |> HttpRouter.call(HttpRouter.init([]))
   end
 
@@ -48,8 +51,19 @@ defmodule OpenPlaatoKeg.BeerXmlImportTest do
     assert BeverageDB.all() == []
   end
 
+  test "refuses requests without the same-origin header (cross-site forgery)" do
+    conn = upload(@fixture, [])
+
+    assert conn.status == 403
+    assert %{"error" => "cross_site_request"} = Poison.decode!(conn.resp_body)
+    assert BeverageDB.all() == []
+  end
+
   test "requires a file" do
-    conn = conn(:post, "/api/beerxml/import", %{}) |> HttpRouter.call(HttpRouter.init([]))
+    conn =
+      conn(:post, "/api/beerxml/import", %{})
+      |> put_req_header("x-requested-with", "open-plaato-keg")
+      |> HttpRouter.call(HttpRouter.init([]))
 
     assert conn.status == 400
     assert %{"error" => "no_file"} = Poison.decode!(conn.resp_body)

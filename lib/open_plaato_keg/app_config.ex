@@ -75,9 +75,17 @@ defmodule OpenPlaatoKeg.AppConfig do
 
   defp save(config) do
     case Poison.encode(config) do
-      {:ok, json} -> File.write(config_path(), json)
+      {:ok, json} -> write_private(config_path(), json)
       {:error, reason} -> {:error, reason}
       _ -> {:error, :encode_failed}
+    end
+  end
+
+  # The config holds API keys and login tokens: keep it readable by the
+  # server's user only.
+  defp write_private(path, content) do
+    with :ok <- File.write(path, content) do
+      File.chmod(path, 0o600)
     end
   end
 end

@@ -40,8 +40,11 @@ defmodule OpenPlaatoKeg.GrainfatherImportTest do
   defp restore_env(key, nil), do: Application.delete_env(:open_plaato_keg, key)
   defp restore_env(key, value), do: Application.put_env(:open_plaato_keg, key, value)
 
-  defp call(method, path, params \\ %{}) do
-    conn = conn(method, path, params) |> HttpRouter.call(HttpRouter.init([]))
+  # Same-origin requests from the beverages page carry X-Requested-With.
+  defp call(method, path, params \\ %{}, same_origin \\ true) do
+    conn = conn(method, path, params)
+    conn = if same_origin, do: put_req_header(conn, "x-requested-with", "open-plaato-keg"), else: conn
+    conn = HttpRouter.call(conn, HttpRouter.init([]))
     {conn.status, Poison.decode!(conn.resp_body)}
   end
 
@@ -58,8 +61,26 @@ defmodule OpenPlaatoKeg.GrainfatherImportTest do
     {200, config} = call(:get, "/api/config")
     refute Map.has_key?(config, "grainfather_api_token")
 
+    config_file = Path.join(Path.dirname(Application.get_env(:open_plaato_keg, :db)[:file_path]), "app_config.json")
+    assert %File.Stat{mode: mode} = File.stat!(config_file)
+    assert Bitwise.band(mode, 0o077) == 0, "app_config.json must not be readable by other users"
+
     assert {200, %{"connected" => false}} = call(:post, "/api/config/grainfather/disconnect")
     assert AppConfig.get(:grainfather_api_token) == ""
+  end
+
+  test "state-changing calls without the same-origin header are refused" do
+    AppConfig.put(:grainfather_api_token, "tok123")
+    Req.Test.stub(__MODULE__, fn _conn -> flunk("Grainfather must not be called for a forged request") end)
+
+    assert {403, %{"error" => "cross_site_request"}} =
+             call(:post, "/api/config/grainfather", %{"email" => "a@b.c", "password" => "x"}, false)
+
+    assert {403, _} = call(:post, "/api/config/grainfather/disconnect", %{}, false)
+    assert {403, _} = call(:post, "/api/grainfather/import/recipe/1001", %{}, false)
+    assert {403, _} = call(:post, "/api/grainfather/import/brew-session/1001/2002", %{}, false)
+    assert AppConfig.get(:grainfather_api_token) == "tok123"
+    assert BeverageDB.all() == []
   end
 
   test "importing a recipe stores it in the beverage library" do

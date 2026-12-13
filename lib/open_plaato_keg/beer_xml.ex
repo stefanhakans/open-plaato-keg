@@ -6,7 +6,8 @@ defmodule OpenPlaatoKeg.BeerXml do
   Uses OTP's SAX parser, which does not create atoms from element names, so
   untrusted files cannot exhaust the atom table. Documents with a DOCTYPE or
   ENTITY declaration are rejected: BeerXML never needs them, and they enable
-  entity-expansion attacks.
+  entity-expansion attacks. Only byte-oriented encodings (UTF-8, ISO-8859-1)
+  are accepted — in UTF-16/32 the DOCTYPE check could not see the markup.
   """
 
   alias OpenPlaatoKeg.BeverageFields
@@ -17,12 +18,14 @@ defmodule OpenPlaatoKeg.BeerXml do
   Parses a BeerXML document and returns one beverage map per `<RECIPE>`.
 
   Returns `{:ok, beverages}` or `{:error, reason}`, where reason is one of
-  `"file_too_large"`, `"doctype_not_allowed"`, `"invalid_xml"` or `"no_recipes"`.
+  `"file_too_large"`, `"unsupported_encoding"`, `"doctype_not_allowed"`,
+  `"invalid_xml"` or `"no_recipes"`.
   """
   @spec parse(binary()) :: {:ok, [map()]} | {:error, String.t()}
   def parse(xml) when is_binary(xml) do
     cond do
       byte_size(xml) > @max_size -> {:error, "file_too_large"}
+      String.contains?(xml, <<0>>) -> {:error, "unsupported_encoding"}
       Regex.match?(~r/<!(DOCTYPE|ENTITY)/i, xml) -> {:error, "doctype_not_allowed"}
       true -> parse_document(xml)
     end

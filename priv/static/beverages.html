@@ -416,6 +416,10 @@
       });
     }
 
+    // Required by the server on import/login calls: a foreign web page cannot send
+    // a custom header to this server, so these requests can't be forged cross-site.
+    const sameOriginHeader = {'X-Requested-With': 'open-plaato-keg'};
+
     function escapeHtml(value) {
       return String(value).replace(/[&<>"']/g, ch =>
         ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch])
@@ -584,7 +588,7 @@
       try {
         const res = await fetch('/api/config/grainfather', {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
+          headers: {...sameOriginHeader, 'Content-Type': 'application/json'},
           body: JSON.stringify({email, password: passwordInput.value}),
         });
         const data = await res.json();
@@ -600,7 +604,7 @@
     }
 
     async function disconnectGrainfather() {
-      await fetch('/api/config/grainfather/disconnect', {method: 'POST'});
+      await fetch('/api/config/grainfather/disconnect', {method: 'POST', headers: sameOriginHeader});
       showGrainfatherState(false, '');
       showToast('Logged out of Grainfather', 'info');
     }
@@ -667,7 +671,7 @@
       button.classList.add('is-loading');
 
       try {
-        const res = await fetch(url, {method: 'POST'});
+        const res = await fetch(url, {method: 'POST', headers: sameOriginHeader});
         const data = await res.json();
         if (res.status === 401) {
           showGrainfatherState(false, '');
@@ -707,7 +711,7 @@
       form.append('file', input.files[0]);
 
       try {
-        const res = await fetch('/api/beerxml/import', {method: 'POST', body: form});
+        const res = await fetch('/api/beerxml/import', {method: 'POST', headers: sameOriginHeader, body: form});
         const data = await res.json();
         if (!res.ok) throw new Error(beerXmlErrors[data.error] || data.error || res.status);
 
@@ -774,7 +778,7 @@
           const msg = data.error === 'no_credentials'
             ? 'No credentials saved. Enter your Brewfather User ID and API Key above.'
             : `Error: ${data.error}`;
-          document.getElementById('bfBatchTable').innerHTML = `<p class="has-text-danger">${msg}</p>`;
+          document.getElementById('bfBatchTable').innerHTML = `<p class="has-text-danger">${escapeHtml(msg)}</p>`;
           return;
         }
 
@@ -785,12 +789,12 @@
 
         const rows = data.map(b => `
           <tr>
-            <td>${b.name || ''}</td>
-            <td>${b.style || ''}</td>
-            <td>${b.abv != null ? b.abv + '%' : ''}</td>
-            <td><span class="tag">${b.status || ''}</span></td>
+            <td>${escapeHtml(b.name || '')}</td>
+            <td>${escapeHtml(b.style || '')}</td>
+            <td>${b.abv != null ? escapeHtml(b.abv) + '%' : ''}</td>
+            <td><span class="tag">${escapeHtml(b.status || '')}</span></td>
             <td>
-              <button class="button is-small is-info" onclick="importBatch('${b.id}')">Import</button>
+              <button class="button is-small is-info" data-batch="${escapeHtml(b.id)}" onclick="importBatch(this.dataset.batch)">Import</button>
             </td>
           </tr>`).join('');
 
@@ -804,7 +808,7 @@
             <tbody>${rows}</tbody>
           </table>`;
       } catch (e) {
-        document.getElementById('bfBatchTable').innerHTML = `<p class="has-text-danger">Request failed: ${e.message}</p>`;
+        document.getElementById('bfBatchTable').innerHTML = `<p class="has-text-danger">Request failed: ${escapeHtml(e.message)}</p>`;
       } finally {
         btn.classList.remove('is-loading');
       }
@@ -812,7 +816,7 @@
 
     async function importBatch(batchId) {
       try {
-        const res = await fetch(`/api/brewfather/import/${batchId}`, {method: 'POST'});
+        const res = await fetch(`/api/brewfather/import/${encodeURIComponent(batchId)}`, {method: 'POST'});
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || res.status);
         showToast('Imported!', 'success');
