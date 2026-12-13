@@ -1,6 +1,10 @@
-FROM --platform=$TARGETPLATFORM elixir:1.16-alpine AS build
+# Build and runtime stages use the same Alpine release, so the bundled Erlang
+# runtime (include_erts) finds the same musl/OpenSSL it was built against.
+# Versions are pinned so Dependabot can bump them deliberately.
+FROM hexpm/elixir:1.20.5-erlang-29.2-alpine-3.24.4 AS build
 
-ENV ERL_FLAGS="+JPperf true"
+# +JMsingle keeps the JIT working when the image is built under QEMU emulation.
+ENV ERL_FLAGS="+JMsingle true"
 ENV MIX_ENV=prod
 RUN mix local.hex --force && \
     mix local.rebar --force
@@ -18,12 +22,12 @@ RUN mix release
 
 
 
-FROM --platform=$TARGETPLATFORM erlang:24-alpine
+FROM alpine:3.24.4
 ENV LANG=en_US.UTF-8
 ENV LANGUAGE=en_US:en
 ENV LC_ALL=en_US.UTF-8
 
-RUN apk add --no-cache ca-certificates libsasl libstdc++ lz4-libs zlib ncurses-libs openssl bash libcrypto3 curl
+RUN apk add --no-cache ca-certificates libstdc++ ncurses-libs openssl zlib bash curl
 
 WORKDIR /app
 RUN chown nobody /app

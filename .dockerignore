@@ -31,3 +31,11 @@ log/
 **/.DS_Store
 
 **/*.iml
+# Local runtime data: databases and app_config.json (API keys, login tokens)
+# must never end up in an image.
+priv/db/
+
+# Not needed in the image
+.git/
+test/
+local/
