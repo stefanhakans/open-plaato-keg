@@ -25,6 +25,12 @@
     .tap-list-left { display: flex; align-items: center; gap: 0.6rem; }
     .tap-list-name { font-weight: 600; }
     .tap-list-meta { font-size: 0.8rem; color: #888; }
+    .tap-id-row { display: flex; gap: 1rem; align-items: flex-end; }
+    .tap-id-row .tap-number-field { flex: 0 0 6.5rem; }
+    .tap-id-row .tap-name-field { flex: 1; min-width: 0; }
+    /* Make the Load / Manage Library buttons as tall as the beverage dropdown */
+    #beverageLibraryField .field.has-addons .control { display: flex; }
+    #beverageLibraryField .field.has-addons .button { white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -106,31 +112,26 @@
             </div>
           </div>
 
-          <div class="columns">
-            <div class="column is-2">
-              <div class="field">
-                <label class="label">Tap #</label>
-                <div class="control">
-                  <input class="input" type="number" id="tapNumber" min="1" max="99" placeholder="1" />
-                </div>
+          <!-- Narrow Tap # next to a wide Tap Name, inputs aligned on one line (also on phones). -->
+          <div class="tap-id-row">
+            <div class="field tap-number-field">
+              <label class="label">Tap #</label>
+              <div class="control">
+                <input class="input" type="number" id="tapNumber" min="1" max="99" placeholder="1" />
               </div>
             </div>
-            <div class="column is-4">
-              <div class="field">
-                <label class="label">Tap Name <span class="has-text-grey">(optional)</span></label>
-                <div class="control">
-                  <input class="input" type="text" id="tapName" maxlength="60" placeholder="e.g. Keezer left" />
-                </div>
-                <p class="help">Shown instead of "Tap 1". The number still sets the order.</p>
+            <div class="field tap-name-field">
+              <label class="label">Tap Name <span class="has-text-grey">(optional)</span></label>
+              <div class="control">
+                <input class="input" type="text" id="tapName" maxlength="60" placeholder="e.g. Keezer left" />
               </div>
             </div>
-            <div class="column">
-              <div class="field">
-                <label class="label">Beer Name <span class="has-text-grey">(required)</span></label>
-                <div class="control">
-                  <input class="input" type="text" id="beerName" placeholder="e.g. Hoppy IPA" />
-                </div>
-              </div>
+          </div>
+
+          <div class="field">
+            <label class="label">Beer Name <span class="has-text-grey">(required)</span></label>
+            <div class="control">
+              <input class="input" type="text" id="beerName" placeholder="e.g. Hoppy IPA" />
             </div>
           </div>
 
