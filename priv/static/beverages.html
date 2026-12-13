@@ -194,26 +194,6 @@
       </div>
     </div>
 
-    <!-- ── BeerXML Import ────────────────────────────── -->
-    <div class="box" style="margin-top:1.5rem;">
-      <h2 class="title is-5">BeerXML Import</h2>
-      <p class="help" style="margin-bottom:1rem;">
-        Import recipes from a BeerXML file, as exported by Grainfather, Brewfather, BeerSmith and most other brewing software.
-        Every recipe in the file becomes a beverage.
-      </p>
-      <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
-        <div class="file has-name">
-          <label class="file-label">
-            <input class="file-input" type="file" id="beerXmlFile" accept=".xml,text/xml,application/xml"
-                   onchange="document.getElementById('beerXmlFileName').textContent = this.files[0]?.name || 'No file selected'" />
-            <span class="file-cta"><span class="file-label">Choose file…</span></span>
-            <span class="file-name" id="beerXmlFileName">No file selected</span>
-          </label>
-        </div>
-        <button class="button is-link" onclick="importBeerXml()" id="beerXmlImportBtn">Import</button>
-      </div>
-    </div>
-
     <!-- ── Brewfather Import ─────────────────────────── -->
     <div class="box" style="margin-top:1.5rem;">
       <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;"
@@ -257,6 +237,26 @@
         </div>
 
         <div id="bfBatchTable" style="margin-top:1rem;"></div>
+      </div>
+    </div>
+
+    <!-- ── BeerXML Import ────────────────────────────── -->
+    <div class="box" style="margin-top:1.5rem;">
+      <h2 class="title is-5">BeerXML Import</h2>
+      <p class="help" style="margin-bottom:1rem;">
+        Import recipes from a BeerXML file, as exported by Grainfather, Brewfather, BeerSmith and most other brewing software.
+        Every recipe in the file becomes a beverage.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+        <div class="file has-name">
+          <label class="file-label">
+            <input class="file-input" type="file" id="beerXmlFile" accept=".xml,text/xml,application/xml"
+                   onchange="document.getElementById('beerXmlFileName').textContent = this.files[0]?.name || 'No file selected'" />
+            <span class="file-cta"><span class="file-label">Choose file…</span></span>
+            <span class="file-name" id="beerXmlFileName">No file selected</span>
+          </label>
+        </div>
+        <button class="button is-link" onclick="importBeerXml()" id="beerXmlImportBtn">Import</button>
       </div>
     </div>
   </div>
