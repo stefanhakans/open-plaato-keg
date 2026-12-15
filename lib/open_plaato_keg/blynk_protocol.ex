@@ -68,7 +68,9 @@ defmodule OpenPlaatoKeg.BlynkProtocol do
   @reverse_blynk_cmds Enum.into(@blynk_cmds, %{}, fn {k, v} -> {v, k} end)
   @reverse_blynk_statuses Enum.into(@blynk_statuses, %{}, fn {k, v} -> {v, k} end)
 
-  def decode(<<cmd::8, msg_id::16, length::16, body::binary>>, result \\ []) do
+  def decode(data, result \\ [])
+
+  def decode(<<cmd::8, msg_id::16, length::16, body::binary>>, result) do
     cmd_atom = Map.get(@blynk_cmds, cmd, :unknown_cmd)
 
     case cmd_atom do
@@ -76,8 +78,14 @@ defmodule OpenPlaatoKeg.BlynkProtocol do
         status_atom = Map.get(@blynk_statuses, length, :unknown_status)
         [{:response, msg_id, status_atom, body}]
 
+      _cmd_atom when byte_size(body) < length ->
+        # A frame split across TCP reads (weak Wi-Fi): keep what was complete
+        # instead of crashing the connection's processor.
+        result
+
       cmd_atom ->
-        <<current_body::binary-size(length), rest::binary>> = body
+        current_body = binary_part(body, 0, length)
+        rest = binary_part(body, length, byte_size(body) - length)
         new_result = result ++ [{cmd_atom, msg_id, length, current_body}]
 
         if byte_size(rest) == 0 do
@@ -87,6 +95,10 @@ defmodule OpenPlaatoKeg.BlynkProtocol do
         end
     end
   end
+
+
+  # Less than a frame header (a TCP read cut very short): nothing to decode yet.
+  def decode(_incomplete, result), do: result
 
   def encode_command(cmd_atom, msg_id, body) when is_atom(cmd_atom) do
     cmd = Map.get(@reverse_blynk_cmds, cmd_atom, 0)

@@ -1,6 +1,4 @@
 defmodule OpenPlaatoKeg.PlaatoProtocol do
-  require Logger
-
   def decode(commands) when is_list(commands) do
     Enum.map(commands, &decode/1)
   end

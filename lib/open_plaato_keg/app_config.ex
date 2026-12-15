@@ -1,6 +1,4 @@
 defmodule OpenPlaatoKeg.AppConfig do
-  require Logger
-
   @defaults %{
     airlock_enabled: true,
     brewfather_user_id: "",
@@ -79,7 +77,6 @@ defmodule OpenPlaatoKeg.AppConfig do
     case Poison.encode(config) do
       {:ok, json} -> write_private(config_path(), json)
       {:error, reason} -> {:error, reason}
-      _ -> {:error, :encode_failed}
     end
   end
 

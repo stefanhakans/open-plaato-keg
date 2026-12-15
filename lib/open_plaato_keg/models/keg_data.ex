@@ -1,6 +1,4 @@
 defmodule OpenPlaatoKeg.Models.KegData do
-  require Logger
-
   alias OpenPlaatoKeg.Models.AirlockData
 
   def all do

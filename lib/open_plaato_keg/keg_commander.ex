@@ -229,11 +229,9 @@ defmodule OpenPlaatoKeg.KegCommander do
     BlynkProtocol.encode_command(:hardware_sync, msg_id, body)
   end
 
-  @doc """
-  Sends a raw Blynk command binary to a specific keg device.
-  Intended for advanced flows like OTA where we need to use
-  non-hardware commands (e.g. BLYNK_INTERNAL).
-  """
+  # Sends a raw Blynk command binary to a specific keg device.
+  # Intended for advanced flows like OTA where we need to use
+  # non-hardware commands (e.g. BLYNK_INTERNAL).
   defp do_send(keg_id, encoded) do
     case lookup_socket(keg_id) do
       {:ok, socket} ->

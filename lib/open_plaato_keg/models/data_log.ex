@@ -80,7 +80,7 @@ defmodule OpenPlaatoKeg.Models.DataLog do
 
     matchspec = [
       {
-        {{:"$1", :"$2", :"$3"}, :"_"},
+        {{:"$1", :"$2", :"$3"}, :_},
         [{:<, :"$3", cutoff}],
         [{{:"$1", :"$2", :"$3"}}]
       }

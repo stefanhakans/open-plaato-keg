@@ -2,14 +2,12 @@ defmodule OpenPlaatoKeg.HttpRouter do
   use Plug.Router
   require Logger
   alias OpenPlaatoKeg.KegCommander
-  alias OpenPlaatoKeg.Metrics
   alias OpenPlaatoKeg.Models.AirlockData
   alias OpenPlaatoKeg.Models.BeerDB
   alias OpenPlaatoKeg.Models.BeverageDB
   alias OpenPlaatoKeg.Models.DataLog
   alias OpenPlaatoKeg.Models.KegData
   alias OpenPlaatoKeg.Models.TransferScaleData
-  alias OpenPlaatoKeg.MqttHandler
   alias OpenPlaatoKeg.WebSocketHandler
 
   plug(Plug.Static,
@@ -141,17 +139,21 @@ defmodule OpenPlaatoKeg.HttpRouter do
 
   post "api/kegs/:id/temperature-offset" do
     keg_id = conn.params["id"]
-    %{"value" => value} = conn.body_params
+    case numeric_value(conn) do
+      {:ok, value} ->
+        # Save to our local database so it persists across reconnects
+        KegData.publish(keg_id, [{:temperature_offset, value}])
 
-    # Save to our local database so it persists across reconnects
-    KegData.publish(keg_id, [{:temperature_offset, value}])
+        case KegCommander.set_temperature_offset(keg_id, value) do
+          :ok ->
+            json_response(conn, 200, %{status: "ok", command: "temperature_offset", value: value})
 
-    case KegCommander.set_temperature_offset(keg_id, value) do
-      :ok ->
-        json_response(conn, 200, %{status: "ok", command: "temperature_offset", value: value})
+          {:error, reason} ->
+            json_response(conn, 503, %{error: reason})
+        end
 
-      {:error, reason} ->
-        json_response(conn, 503, %{error: reason})
+      :error ->
+        json_response(conn, 400, %{error: "invalid_value"})
     end
   end
 
@@ -200,14 +202,18 @@ defmodule OpenPlaatoKeg.HttpRouter do
 
   post "api/kegs/:id/calibrate-known-weight" do
     keg_id = conn.params["id"]
-    %{"value" => value} = conn.body_params
+    case numeric_value(conn) do
+      {:ok, value} ->
+        case KegCommander.calibrate_with_known_weight(keg_id, value) do
+          :ok ->
+            json_response(conn, 200, %{status: "ok", command: "known_weight_calibrate", value: value})
 
-    case KegCommander.calibrate_with_known_weight(keg_id, value) do
-      :ok ->
-        json_response(conn, 200, %{status: "ok", command: "known_weight_calibrate", value: value})
+          {:error, reason} ->
+            json_response(conn, 503, %{error: reason})
+        end
 
-      {:error, reason} ->
-        json_response(conn, 503, %{error: reason})
+      :error ->
+        json_response(conn, 400, %{error: "invalid_value"})
     end
   end
 
@@ -262,26 +268,34 @@ defmodule OpenPlaatoKeg.HttpRouter do
 
   post "api/kegs/:id/empty-keg-weight" do
     keg_id = conn.params["id"]
-    %{"value" => value} = conn.body_params
+    case numeric_value(conn) do
+      {:ok, value} ->
+        KegData.publish(keg_id, [{:empty_keg_weight, value}])
 
-    KegData.publish(keg_id, [{:empty_keg_weight, value}])
+        case KegCommander.set_empty_keg_weight_value(keg_id, value) do
+          :ok ->
+            json_response(conn, 200, %{status: "ok", command: "empty_keg_weight", value: value})
 
-    case KegCommander.set_empty_keg_weight_value(keg_id, value) do
-      :ok ->
-        json_response(conn, 200, %{status: "ok", command: "empty_keg_weight", value: value})
+          {:error, reason} ->
+            json_response(conn, 503, %{error: reason})
+        end
 
-      {:error, reason} ->
-        json_response(conn, 503, %{error: reason})
+      :error ->
+        json_response(conn, 400, %{error: "invalid_value"})
     end
   end
 
   post "api/kegs/:id/max-keg-volume" do
     keg_id = conn.params["id"]
-    %{"value" => value} = conn.body_params
+    case numeric_value(conn) do
+      {:ok, value} ->
+        case KegCommander.set_max_keg_volume(keg_id, value) do
+          :ok -> json_response(conn, 200, %{status: "ok", command: "max_keg_volume", value: value})
+          {:error, reason} -> json_response(conn, 503, %{error: reason})
+        end
 
-    case KegCommander.set_max_keg_volume(keg_id, value) do
-      :ok -> json_response(conn, 200, %{status: "ok", command: "max_keg_volume", value: value})
-      {:error, reason} -> json_response(conn, 503, %{error: reason})
+      :error ->
+        json_response(conn, 400, %{error: "invalid_value"})
     end
   end
 
@@ -707,19 +721,17 @@ defmodule OpenPlaatoKeg.HttpRouter do
 
   post "api/kegs/:id/sensitivity" do
     keg_id = conn.params["id"]
-    %{"value" => value} = conn.body_params
-
     level =
-      case value do
-        "very_low" -> 1
-        "low" -> 2
-        "medium" -> 3
-        "high" -> 4
-        v when is_binary(v) -> String.to_integer(v)
-        v when is_integer(v) -> v
+      case (conn.body_params || %{})["value"] do
+        v when v in ["very_low", "1", 1] -> 1
+        v when v in ["low", "2", 2] -> 2
+        v when v in ["medium", "3", 3] -> 3
+        v when v in ["high", "4", 4] -> 4
+        _ -> nil
       end
 
-    case KegCommander.set_sensitivity(keg_id, level) do
+    case level && KegCommander.set_sensitivity(keg_id, level) do
+      nil -> json_response(conn, 400, %{error: "invalid_value"})
       :ok -> json_response(conn, 200, %{status: "ok", command: "sensitivity", value: level})
       {:error, reason} -> json_response(conn, 503, %{error: reason})
     end
@@ -798,7 +810,6 @@ defmodule OpenPlaatoKeg.HttpRouter do
       tap ->
         keg_id = Map.get(tap, :keg_id) || Map.get(tap, "keg_id")
         keg = if keg_id, do: KegData.get(keg_id), else: %{}
-        keg = keg || %{}
 
         # max_keg_volume is the total full weight in kg (Plaato pin 76)
         keg_capacity_kg =
@@ -1565,6 +1576,28 @@ defmodule OpenPlaatoKeg.HttpRouter do
     {now - seconds, now}
   end
 
+  # Numeric setting from {"value": ...}: a number, or numeric text with a
+  # decimal point or comma ("4,5" as typed in many locales). Returned as text
+  # with a decimal point, the form the keg firmware parses — it would read
+  # "4,5" as 4.
+  defp numeric_value(conn) do
+    case (conn.body_params || %{})["value"] do
+      value when is_number(value) ->
+        {:ok, to_string(value)}
+
+      value when is_binary(value) ->
+        text = value |> String.trim() |> String.replace(",", ".")
+
+        case Float.parse(text) do
+          {_number, ""} -> {:ok, text}
+          _ -> :error
+        end
+
+      _ ->
+        :error
+    end
+  end
+
   defp json_response(conn, status, data) do
     conn
     |> put_resp_content_type("application/json")
@@ -1746,8 +1779,7 @@ defmodule OpenPlaatoKeg.HttpRouter do
     skip = size - 2
 
     if byte_size(rest) >= skip do
-      <<_::binary-size(skip), next::binary>> = rest
-      find_jpeg_sof(next)
+      find_jpeg_sof(binary_part(rest, skip, byte_size(rest) - skip))
     end
   end
 
