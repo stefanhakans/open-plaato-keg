@@ -497,7 +497,7 @@
       const pct       = keg ? Math.max(0, Math.min(100, parseFloat(keg.percent_of_beer_left || 0))) : null;
       const isPouring = keg && (keg.is_pouring === true || keg.is_pouring === '1' || keg.is_pouring === 1);
       const tempRaw   = keg ? (keg.keg_temperature ?? keg.keg_temperature_c ?? null) : null;
-      const tempStr   = tempRaw != null ? `🌡️ ${parseFloat(tempRaw).toFixed(1)}°` : '';
+      const tempStr   = tempRaw != null ? `🌡️ ${parseFloat(tempRaw).toFixed(1)}` : '';
       const amount    = keg?.amount_left ?? null;
       const unit      = keg?.beer_left_unit ?? '';
       const tempUnit  = keg?.temperature_unit ?? '°C';
