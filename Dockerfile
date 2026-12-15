@@ -39,4 +39,11 @@ RUN mkdir -p /db && chown nobody /db
 
 USER nobody
 
+# Version and source repository shown in the UI (e.g. 2026.12.0 or
+# 2026.12.0+8920f7a), set by the Docker publish workflow; see OpenPlaatoKeg.Version. Last, so a new version
+# doesn't invalidate the cached layers above.
+ARG APP_VERSION=""
+ARG APP_SOURCE_URL=""
+ENV APP_VERSION=${APP_VERSION} APP_SOURCE_URL=${APP_SOURCE_URL}
+
 CMD ["./bin/open_plaato_keg", "start"]

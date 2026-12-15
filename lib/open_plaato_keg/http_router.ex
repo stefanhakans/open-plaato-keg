@@ -1410,8 +1410,11 @@ defmodule OpenPlaatoKeg.HttpRouter do
   end
 
   get "/api/alive" do
-    version = Application.spec(:open_plaato_keg, :vsn) |> to_string()
-    json_response(conn, 200, %{status: "ok", version: version})
+    json_response(conn, 200, %{
+      status: "ok",
+      version: OpenPlaatoKeg.Version.current(),
+      source_url: OpenPlaatoKeg.Version.source_url()
+    })
   end
 
   # ============================================

@@ -67,6 +67,9 @@
       letter-spacing: 0.06em;
     }
 
+    .header-subtitle a { color: inherit; text-decoration: none; }
+    .header-subtitle a[href]:hover { color: var(--gold-light); text-decoration: underline; }
+
     .header-subtitle {
       font-size: 0.7rem;
       color: var(--text-muted);
@@ -326,7 +329,10 @@
       <span class="header-icon" id="headerIcon">🍺</span>
       <div>
         <div class="header-title" id="headerTitle">TAP ROOM</div>
-        <div class="header-subtitle">Open Plaato <span id="appVersion" style="opacity:0.45;"></span></div>
+        <div class="header-subtitle">
+          <a id="appSourceLink" href="https://github.com/DarkJaeger/open-plaato-keg" target="_blank" rel="noopener">Open Plaato</a>
+          <a id="appVersion" target="_blank" rel="noopener" style="opacity:0.45;"></a>
+        </div>
       </div>
     </div>
     <div style="text-align:right;">
@@ -384,8 +390,22 @@
     })();
 
     // ── Version ────────────────────────────────────
+    // "Open Plaato" links to the repository this build comes from; the version
+    // links to its release (2026.12.0) or exact commit (2026.12.0+8920f7a).
     fetch('/api/alive').then(r => r.json()).then(d => {
-      if (d.version) document.getElementById('appVersion').textContent = 'v' + d.version;
+      const source = /^https:\/\/[\w.-]+\/[\w./-]+$/.test(d.source_url || '') ? d.source_url : null;
+      if (source) document.getElementById('appSourceLink').href = source;
+
+      if (d.version) {
+        const el = document.getElementById('appVersion');
+        el.textContent = 'v' + d.version;
+        const [release, commit] = String(d.version).split('+');
+        if (source && commit && /^[0-9a-f]{7,40}$/.test(commit)) {
+          el.href = `${source}/commit/${commit}`;
+        } else if (source && /^20\d{2}\.\d+\.\d+$/.test(release)) {
+          el.href = `${source}/releases/tag/v${release}`;
+        }
+      }
     }).catch(() => {});
 
     // ── Configure dropdown ─────────────────────────

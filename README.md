@@ -115,6 +115,20 @@ Simple run with defaults (exposing HTTP and binary listener port):
 docker run --rm -it -p 1234:1234 -p 8085:8085 ghcr.io/darkjaeger/open-plaato-keg:latest
 ```
 
+### Versions and releases (this fork)
+
+Releases are date based (CalVer) git tags: `v2026.12.0`, `v2026.12.1`, `v2027.1.0`, … Pushing such a tag builds the Docker image and creates a GitHub release listing the commits since the previous release.
+
+| Image tag | What it is |
+|---|---|
+| `latest`, `2026.12.0` | the most recent release / a specific release — use these to run the server |
+| `edge`, `master` | the newest commit on `master` (not yet released) |
+| `<commit sha>` | an exact build, for rolling back |
+
+The UI shows the version next to "Open Plaato" (`2026.12.0` on a release, `2026.12.0+8920f7a` for later commits); both link to the repository on GitHub.
+
+To make a release: `git tag v2026.12.0 && git push origin v2026.12.0` (or draft a release with a new tag on GitHub).
+
 ### Docker Compose
 
 Sample docker-compose:
