@@ -1,5 +1,5 @@
 // Pop-up notifications (e.g. "Cheers! 0.33 L poured") pushed by the server
-// over the WebSocket. Turned on per kind in Dashboard Setup → Notifications.
+// over the WebSocket. Turned on per kind in System → Notifications.
 //
 // Shown as an in-page pop-up while the page is open. Where the browser allows
 // system notifications (secure contexts only, e.g. http://localhost on the

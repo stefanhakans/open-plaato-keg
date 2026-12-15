@@ -1,7 +1,7 @@
 defmodule OpenPlaatoKeg.Notifications do
   @moduledoc """
   Notifications shown in the web UI (a pop-up on the Tap List and Kegs pages),
-  each kind enabled separately in Dashboard Setup. All kinds are off by default.
+  each kind enabled separately on the System page. All kinds are off by default.
 
   Kinds: "last_pour" and "keg_offline" (offline, and back online). Later kinds
   (low beer, temperature, leak) and delivery to phones can be added alongside.

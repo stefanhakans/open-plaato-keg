@@ -91,7 +91,7 @@
                 <a class="navbar-item" href="/tap-handles.html">Tap Handles</a>
                 <a class="navbar-item" href="/setup.html">Scale Setup</a>
                 <a class="navbar-item is-active" href="/dashboard-setup.html">Dashboard Setup</a>
-                <a class="navbar-item" href="/server-update.html">Server Update</a>
+                <a class="navbar-item" href="/system.html">System</a>
                 <a class="navbar-item" href="/airlock-setup.html">Airlock Setup</a>
                 <a class="navbar-item" href="/transfer-scales.html">Transfer Scales</a>
                 <a class="navbar-item" href="/beverages.html">Beverages</a>
@@ -306,82 +306,6 @@
                 </div>
               </div>
 
-              <!-- Notifications -->
-              <div class="card section-card">
-                <div class="card-header">
-                  <p class="card-header-title">Notifications</p>
-                </div>
-                <div class="card-content">
-                  <div class="field">
-                    <label class="checkbox">
-                      <input type="checkbox" id="notifyLastPour">
-                      <strong>Last pour</strong> — "Cheers! 0.33 L of … poured from …"
-                    </label>
-                  </div>
-                  <div class="field">
-                    <label class="checkbox">
-                      <input type="checkbox" id="notifyKegOffline">
-                      <strong>Keg offline</strong> — when a keg has sent nothing for 5 minutes, and when it's back
-                    </label>
-                  </div>
-                  <p class="help" style="margin: -0.5rem 0 1rem;">Saved straight away. Shown as a pop-up on the Tap List and Kegs pages while they're open. Offline kegs are always marked on their cards.</p>
-
-                  <div class="field">
-                    <div class="control" style="display:flex; gap: 0.5rem; flex-wrap: wrap;">
-                      <button class="button is-info" id="testNotificationBtn">Send test notification</button>
-                      <button class="button is-light" id="systemNotificationsBtn" style="display:none;">Allow system notifications</button>
-                    </div>
-                    <p class="help" id="systemNotificationsHelp" style="display:none;"></p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Home Page -->
-              <div class="card section-card">
-                <div class="card-header">
-                  <p class="card-header-title">Home Page</p>
-                </div>
-                <div class="card-content">
-                  <div class="field">
-                    <label class="label">Default page when opening the server</label>
-                    <div class="control">
-                      <label class="radio" style="margin-right: 1.5rem;">
-                        <input type="radio" name="homePage" value="taplist" id="homePageTaplist" checked>
-                        Tap List
-                      </label>
-                      <label class="radio">
-                        <input type="radio" name="homePage" value="kegs" id="homePageKegs">
-                        Kegs
-                      </label>
-                    </div>
-                    <p class="help">The "Home" nav link and the root URL (/) both follow this setting.</p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Time Format -->
-              <div class="card section-card">
-                <div class="card-header">
-                  <p class="card-header-title">Time Format</p>
-                </div>
-                <div class="card-content">
-                  <div class="field">
-                    <label class="label">Clock and timestamp display</label>
-                    <div class="control">
-                      <label class="radio" style="margin-right: 1.5rem;">
-                        <input type="radio" name="timeFormat" value="12h" id="timeFormat12h" checked>
-                        12-hour (1:30 PM)
-                      </label>
-                      <label class="radio">
-                        <input type="radio" name="timeFormat" value="24h" id="timeFormat24h">
-                        24-hour (13:30)
-                      </label>
-                    </div>
-                    <p class="help">Applies to the live clock on the tap list and history chart timestamps.</p>
-                  </div>
-                </div>
-              </div>
-
               <!-- Background Image -->
               <div class="card section-card">
                 <div class="card-header">
@@ -409,42 +333,6 @@
                     </label>
                     <input type="range" id="bgOpacity" min="0" max="80" value="15">
                     <p class="help">Darkens the image so text stays readable.</p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Backup -->
-              <div class="card section-card">
-                <div class="card-header">
-                  <p class="card-header-title">Backup</p>
-                </div>
-                <div class="card-content">
-                  <p style="margin-bottom:0.75rem;">
-                    Save the whole setup to a file — taps, beverages, tap handle images, logo, keg names and beer
-                    details, and these settings — and load it on another server (or after a reinstall).
-                    Measured history isn't included.
-                  </p>
-                  <div class="field">
-                    <label class="checkbox">
-                      <input type="checkbox" id="backupSecrets">
-                      Include API keys and login tokens (Brewfather, Grainfather, Watchtower) — keep that file private
-                    </label>
-                  </div>
-                  <div class="field">
-                    <button class="button is-info" id="backupExportBtn">Export backup</button>
-                  </div>
-                  <hr>
-                  <div class="field">
-                    <label class="label">Import a backup</label>
-                    <div class="control" style="display:flex; gap: 0.5rem; flex-wrap: wrap; align-items:center;">
-                      <label class="button is-info">
-                        Choose backup file…
-                        <input type="file" id="backupFile" accept=".json,application/json" style="display:none;">
-                      </label>
-                      <span id="backupFileName" class="help" style="margin:0;"></span>
-                    </div>
-                    <div id="backupPreview" style="display:none; margin-top: 0.75rem;"></div>
-                    <p class="help">You see what's in the file before anything is changed. Items in the backup are added or replace their namesakes; nothing else is deleted.</p>
                   </div>
                 </div>
               </div>
@@ -696,181 +584,10 @@
         document.getElementById('removeLogoBtn').style.display = '';
       }
 
-      // ── Backup ───────────────────────────────────────────
-      document.getElementById('backupExportBtn').addEventListener('click', async () => {
-        const btn = document.getElementById('backupExportBtn');
-        btn.classList.add('is-loading');
-        try {
-          const res = await fetch('/api/backup/export', {
-            method: 'POST',
-            headers: { ...sameOriginHeader, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ include_secrets: document.getElementById('backupSecrets').checked })
-          });
-          if (!res.ok) throw new Error(res.status);
-          const name = (res.headers.get('content-disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'open-plaato-keg-backup.json';
-          const link = document.createElement('a');
-          link.href = URL.createObjectURL(await res.blob());
-          link.download = name;
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-        } catch (e) {
-          alert('Export failed: ' + e.message);
-        } finally {
-          btn.classList.remove('is-loading');
-        }
-      });
-
-      const backupErrors = {
-        not_json: 'The file is not JSON.',
-        not_a_backup: 'The file is not an Open Plaato Keg backup.',
-        unsupported_version: 'The backup is from a newer, unsupported version.',
-        no_file: 'No file was sent.',
-      };
-
-      async function sendBackup(file, mode) {
-        const form = new FormData();
-        form.append('file', file);
-        form.append('mode', mode);
-        const res = await fetch('/api/backup/import', { method: 'POST', headers: sameOriginHeader, body: form });
-        const data = await res.json();
-        if (!res.ok) throw new Error(backupErrors[data.error] || data.error || res.status);
-        return data;
-      }
-
-      // Built with DOM nodes and textContent: the summary contains text from the file.
-      function showBackupSummary(file, summary) {
-        const box = document.getElementById('backupPreview');
-        box.replaceChildren();
-        const list = document.createElement('ul');
-        const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-        const lines = [
-          `${count(summary.taps, 'tap', 'taps')}, ${count(summary.beverages, 'beverage', 'beverages')}, ${count(summary.tap_handles, 'tap handle image', 'tap handle images')}`,
-          `${count(summary.kegs, 'keg', 'kegs')} (names and beer details), ${count(summary.airlocks, 'airlock', 'airlocks')}`,
-          `Files: ${summary.files.length ? summary.files.join(', ') : 'none'}`,
-          `Settings: ${summary.settings.length ? summary.settings.join(', ') : 'none'}`,
-        ];
-        for (const line of lines) {
-          const li = document.createElement('li');
-          li.textContent = line;
-          list.append(li);
-        }
-        box.append(list);
-
-        if (summary.skipped.length) {
-          const warn = document.createElement('p');
-          warn.className = 'has-text-warning';
-          warn.textContent = `Skipped (invalid): ${summary.skipped.join('; ')}`;
-          box.append(warn);
-        }
-
-        if (summary.applied) {
-          const done = document.createElement('p');
-          done.className = 'has-text-success';
-          done.textContent = 'Imported. Reload any open pages to see the changes.';
-          box.append(done);
-        } else {
-          const apply = document.createElement('button');
-          apply.className = 'button is-primary';
-          apply.style.marginTop = '0.5rem';
-          apply.textContent = 'Import now';
-          apply.addEventListener('click', async () => {
-            if (!confirm('Import this backup? Items in it are added or replace their namesakes.')) return;
-            apply.classList.add('is-loading');
-            try {
-              showBackupSummary(file, await sendBackup(file, 'apply'));
-            } catch (e) {
-              alert('Import failed: ' + e.message);
-              apply.classList.remove('is-loading');
-            }
-          });
-          box.append(apply);
-        }
-        box.style.display = '';
-      }
-
-      document.getElementById('backupFile').addEventListener('change', async function () {
-        const file = this.files[0];
-        if (!file) return;
-        document.getElementById('backupFileName').textContent = file.name;
-        try {
-          showBackupSummary(file, await sendBackup(file, 'preview'));
-        } catch (e) {
-          alert('Could not read the backup: ' + e.message);
-        }
-        this.value = '';
-      });
-
       // ── Kiosk mode ───────────────────────────────────────
       const kioskUrl = `${location.origin}/taplist.html?kiosk=1`;
       document.getElementById('kioskUrl').value = kioskUrl;
       document.getElementById('kioskOpen').href = kioskUrl;
-
-      // ── Notifications ────────────────────────────────────
-      // Notification kind → its checkbox
-      const notificationBoxes = {
-        last_pour: document.getElementById('notifyLastPour'),
-        keg_offline: document.getElementById('notifyKegOffline'),
-      };
-
-      async function loadNotificationSettings() {
-        try {
-          const s = await fetch('/api/config/notifications').then(r => r.json());
-          for (const [kind, box] of Object.entries(notificationBoxes)) box.checked = s[kind] === true;
-        } catch (_) {}
-      }
-
-      for (const [kind, box] of Object.entries(notificationBoxes)) {
-        box.addEventListener('change', async () => {
-          try {
-            const res = await fetch('/api/config/notifications', {
-              method: 'POST',
-              headers: { ...sameOriginHeader, 'Content-Type': 'application/json' },
-              body: JSON.stringify({ [kind]: box.checked })
-            });
-            if (!res.ok) throw new Error(res.status);
-          } catch (e) {
-            box.checked = !box.checked;
-            alert('Could not save the notification setting: ' + e.message);
-          }
-        });
-      }
-
-      document.getElementById('testNotificationBtn').addEventListener('click', async () => {
-        const res = await fetch('/api/notifications/test', { method: 'POST', headers: sameOriginHeader });
-        if (!res.ok) alert('Test failed: ' + res.status);
-      });
-
-      // System notifications only work in secure contexts (e.g. http://localhost
-      // on the server's own computer), not on http://<ip-address>.
-      function updateSystemNotificationsUi() {
-        const btn = document.getElementById('systemNotificationsBtn');
-        const help = document.getElementById('systemNotificationsHelp');
-        const n = window.opkNotifications;
-        if (!n || !n.systemNotificationsSupported()) {
-          btn.style.display = 'none';
-          help.style.display = 'none';
-          return;
-        }
-        help.style.display = '';
-        if (n.systemNotificationsAllowed()) {
-          btn.style.display = 'none';
-          help.textContent = 'System notifications are on for this browser: shown when the page is in the background.';
-        } else if (Notification.permission === 'denied') {
-          btn.style.display = 'none';
-          help.textContent = 'System notifications are blocked in this browser\'s site settings.';
-        } else {
-          btn.style.display = '';
-          help.textContent = 'Also show a system notification when the page is in the background.';
-        }
-      }
-
-      document.getElementById('systemNotificationsBtn').addEventListener('click', async () => {
-        await window.opkNotifications.requestSystemPermission();
-        updateSystemNotificationsUi();
-      });
-
-      // notifications.js loads after this script.
-      window.addEventListener('load', updateSystemNotificationsUi);
 
       // ── Reset buttons ────────────────────────────────────
       document.getElementById('resetColorsBtn').addEventListener('click', () => {
@@ -887,10 +604,7 @@
 
       document.getElementById('resetAllBtn').addEventListener('click', async () => {
         if (!confirm('Reset all theme settings to defaults?')) return;
-        await Promise.all([
-          fetch('/api/config/theme', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) }),
-          fetch('/api/config/home-page', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ home_page: 'taplist' }) })
-        ]);
+        await fetch('/api/config/theme', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
         location.reload();
       });
 
@@ -916,20 +630,6 @@
         const msg = document.getElementById('saveMsg');
         btn.classList.add('is-loading');
         try {
-          const homePage = document.querySelector('input[name="homePage"]:checked')?.value || 'taplist';
-          const timeFormat = document.querySelector('input[name="timeFormat"]:checked')?.value || '12h';
-          await Promise.all([
-            fetch('/api/config/home-page', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ home_page: homePage })
-            }),
-            fetch('/api/config/time-format', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ time_format: timeFormat })
-            })
-          ]);
           const res = await fetch('/api/config/theme', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -953,16 +653,6 @@
 
       // ── Load saved theme on page open ────────────────────
       async function loadTheme() {
-        try {
-          const hp = await fetch('/api/config/home-page').then(r => r.json());
-          document.querySelector(`input[name="homePage"][value="${hp.home_page || 'taplist'}"]`).checked = true;
-        } catch (_) {}
-
-        try {
-          const tf = await fetch('/api/config/time-format').then(r => r.json());
-          document.querySelector(`input[name="timeFormat"][value="${tf.time_format || '12h'}"]`).checked = true;
-        } catch (_) {}
-
         try {
           const t = await fetch('/api/config/theme').then(r => r.json());
 
@@ -1045,7 +735,6 @@
       }).catch(() => {});
 
       loadTheme();
-      loadNotificationSettings();
     </script>
     <script src="/notifications.js"></script>
 </body>

@@ -282,19 +282,26 @@ Configure your tap list:
 
 #### `/dashboard-setup.html` — Dashboard Setup
 
-Customize the look of all pages: colors, fonts, background image, home page and time format. Under **Tap List Header** you can replace the "TAP ROOM" title with your own name and the beer glass with your own logo (PNG, JPG, WebP or GIF, max 2 MB).
-
-Under **Notifications** you can turn on pop-ups (all off by default):
-- **Last pour** — "Cheers! 0.33 L of Nessie poured from Keezer left." after each pour.
-- **Keg offline** — when a keg has sent nothing (heartbeats included) for 5 minutes, and again when it's back. Kegs that were already offline when the server started aren't reported. Independent of this setting, the Kegs and Tap List pages always mark an offline keg's card ("Offline · last seen 17:26").
-
-Notifications appear as a pop-up on the Tap List and Kegs pages while they're open; **Send test notification** shows a sample. Browsers only allow system notifications on secure origins, so on the server's own computer (`http://localhost:8085`) you can also allow system notifications for when the page is in the background.
+Customize the look of all pages: colors, fonts and background image. Under **Tap List Header** you can replace the "TAP ROOM" title with your own name and the beer glass with your own logo (PNG, JPG, WebP or GIF, max 2 MB).
 
 **Kiosk Mode** — open `/taplist.html?kiosk=1` on a screen by the taps: no menus, the mouse pointer hidden when idle, a full-screen button, the screen kept awake where the browser allows it (secure contexts such as `localhost`; elsewhere set the device to stay awake), and a reload after a server update and daily at 04:00.
 
 **QR code sign** — `/qr.html` (linked from Tap List Header) prints a sign with your name, logo and a QR code for the tap list. Opened as `localhost`, it uses the server's network address so phones can reach it.
 
+#### `/system.html` — System
+
+Settings for the whole server:
+- **General** — the page the server opens on (Tap List or Kegs) and 12/24-hour time; saved straight away.
+- **Notifications** — pop-ups, all off by default:
+  - **Last pour** — "Cheers! 0.33 L of Nessie poured from Keezer left." after each pour.
+  - **Keg offline** — when a keg has sent nothing (heartbeats included) for 5 minutes, and again when it's back. Kegs that were already offline when the server started aren't reported. Independent of this setting, the Kegs and Tap List pages always mark an offline keg's card ("Offline · last seen 17:26").
+
+Notifications appear as a pop-up on the Tap List and Kegs pages while they're open; **Send test notification** shows a sample. Browsers only allow system notifications on secure origins, so on the server's own computer (`http://localhost:8085`) you can also allow system notifications for when the page is in the background.
+
 **Backup** — export the whole setup to a JSON file and import it on another server: taps, beverages, tap handle images, logo and background, keg names and beer details (`my_*`) and settings-restore choices, airlock settings, theme, home page, time format and notifications. API keys and login tokens only when you tick the box (no passwords are ever stored). Measured history isn't included. Import shows a preview first, checks everything in the file (known fields only, safe file names, real images up to 5 MB) and merges: items in the backup are added or replace their namesakes, nothing else is deleted.
+
+- **Server Update** — the Watchtower settings and an update button (Docker installs). The old `/server-update.html` address redirects here.
+- **Server** — the version (linked to its release or commit) and the repository.
 
 **Wi-Fi** — the Kegs page shows each keg's signal (amber below 50 %, red below 30 %), the History chart has a "Wi-Fi signal %" series, and Scale Setup shows how often the keg connected in the last 24 hours (more than a few suggests an unstable link).
 
