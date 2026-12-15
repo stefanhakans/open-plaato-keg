@@ -55,7 +55,9 @@ git tag -a "$tag" -m "$tag"
 git push origin master
 git push origin "$tag"
 
-repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+# The repository we push to (origin). Not `gh repo view`: for a fork, gh answers with the upstream project.
+repo=$(git remote get-url origin | sed -E 's#^(git@github\.com:|https://github\.com/)##; s#\.git$##')
+case "$repo" in */*) ;; *) echo "Could not work out the GitHub repository from the origin remote." >&2; exit 1 ;; esac
 echo "== Waiting for the build"
 run=""
 for _ in $(seq 1 90); do
