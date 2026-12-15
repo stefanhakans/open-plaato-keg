@@ -294,15 +294,13 @@
         Every recipe in the file becomes a beverage.
       </p>
       <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
-        <div class="file has-name">
-          <label class="file-label">
-            <input class="file-input" type="file" id="beerXmlFile" accept=".xml,text/xml,application/xml"
-                   onchange="document.getElementById('beerXmlFileName').textContent = this.files[0]?.name || 'No file selected'" />
-            <span class="file-cta"><span class="file-label">Choose file…</span></span>
-            <span class="file-name" id="beerXmlFileName">No file selected</span>
-          </label>
-        </div>
-        <button class="button is-link" onclick="importBeerXml()" id="beerXmlImportBtn">Import</button>
+        <label class="button is-info">
+          Choose file…
+          <input type="file" id="beerXmlFile" accept=".xml,text/xml,application/xml" style="display:none;"
+                 onchange="document.getElementById('beerXmlFileName').textContent = this.files[0]?.name || 'No file selected'" />
+        </label>
+        <span class="help" id="beerXmlFileName" style="margin:0;">No file selected</span>
+        <button class="button is-primary" onclick="importBeerXml()" id="beerXmlImportBtn">Import</button>
       </div>
     </div>
   </div>
