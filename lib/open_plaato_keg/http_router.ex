@@ -115,10 +115,19 @@ defmodule OpenPlaatoKeg.HttpRouter do
   # connected, and when it last sent anything.
   get "api/kegs/status" do
     connected = MapSet.new(KegCommander.connected_kegs())
+    connects = OpenPlaatoKeg.KegWatchdog.connects_last_24h()
 
     status =
       Enum.map(KegData.devices(), fn id ->
-        %{id: id, connected: MapSet.member?(connected, id), last_seen: KegData.get(id)[:last_seen]}
+        keg = KegData.get(id)
+
+        %{
+          id: id,
+          connected: MapSet.member?(connected, id),
+          last_seen: keg[:last_seen],
+          wifi_signal_strength: keg[:wifi_signal_strength],
+          connections_24h: Map.get(connects, id, 0)
+        }
       end)
 
     json_response(conn, 200, status)

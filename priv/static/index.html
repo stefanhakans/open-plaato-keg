@@ -206,6 +206,14 @@
             sortedColumns.forEach(col => kegContainer.appendChild(col));
         }
 
+        // Wi-Fi signal (%) as a small badge: amber below 50 %, red below 30 %.
+        function wifiBadge(value) {
+            const pct = parseInt(value, 10);
+            if (isNaN(pct)) return '';
+            const level = pct < 30 ? 'is-weak' : pct < 50 ? 'is-fair' : '';
+            return `<span class="keg-wifi-badge ${level}" title="Wi-Fi signal ${pct}%">📶 ${pct}%</span>`;
+        }
+
         function createKegCard(kegData, index = null) {
             const column = document.createElement('div');
             column.classList.add('column', 'is-half');
@@ -330,6 +338,7 @@
                         </div>
                         <div class="keg-status-row">
                             <span class="pouring-indicator ${isPouring ? 'is-pouring' : ''}" title="${isPouring ? 'Pouring' : ''}"></span>
+                            ${wifiBadge(kegData.wifi_signal_strength)}
                             <span class="keg-temp-badge">${!isNaN(temperature) ? temperature.toFixed(1) + tempUnit : '--'}</span>
                         </div>
                     </div>

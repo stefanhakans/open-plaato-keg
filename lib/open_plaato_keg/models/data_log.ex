@@ -63,7 +63,7 @@ defmodule OpenPlaatoKeg.Models.DataLog do
   Serialise `entries` (as returned by `get/4`) to a CSV string.
   """
   def to_csv(:keg, entries) do
-    headers = ["timestamp", "amount_left", "keg_temperature", "percent_of_beer_left", "is_pouring"]
+    headers = ["timestamp", "amount_left", "keg_temperature", "percent_of_beer_left", "is_pouring", "wifi_signal_strength"]
     rows_to_csv(headers, entries)
   end
 

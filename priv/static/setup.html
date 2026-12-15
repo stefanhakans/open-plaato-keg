@@ -545,7 +545,11 @@
             <tbody>
               <tr>
                 <td><strong>WiFi Signal</strong></td>
-                <td>${esc(data.wifi_signal_strength || "N/A")}</td>
+                <td>${data.wifi_signal_strength ? esc(data.wifi_signal_strength) + "%" : "N/A"}</td>
+              </tr>
+              <tr>
+                <td><strong>Connections (last 24 h)</strong></td>
+                <td id="connections24h">…</td>
               </tr>
               <tr>
                 <td><strong>Firmware Version</strong></td>
@@ -617,6 +621,7 @@
           </table>
         `;
         document.getElementById("currentSettings").innerHTML = html;
+        loadConnectionCount(data.id);
         renderOtaFirmwareOptions();
         loadOtaFirmwareOptions();
       }
@@ -688,6 +693,20 @@
           updateUnitLabels("1");
         }
       });
+
+      // How often the keg (re)connected in the last 24 h: more than a few means
+      // a weak or unstable Wi-Fi link.
+      async function loadConnectionCount(kegId) {
+        const cell = () => document.getElementById("connections24h");
+        try {
+          const list = await fetch("/api/kegs/status").then(r => r.json());
+          const keg = list.find(k => k.id === kegId);
+          const n = keg ? keg.connections_24h : 0;
+          if (cell()) cell().textContent = n > 3 ? `${n} — unstable Wi-Fi? Try moving the keg or router closer` : String(n);
+        } catch (_) {
+          if (cell()) cell().textContent = "N/A";
+        }
+      }
 
       // Keg values come from the device over the network: escape before inserting as HTML.
       function esc(value) {

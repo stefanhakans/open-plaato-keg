@@ -73,6 +73,7 @@ defmodule OpenPlaatoKeg.KegConnectionHandler do
 
         case Registry.register(OpenPlaatoKeg.KegSocketRegistry, keg_id, socket) do
           {:ok, _} ->
+            OpenPlaatoKeg.KegWatchdog.record_connect(keg_id)
             %{state | keg_id: keg_id}
 
           {:error, {:already_registered, old_pid}} ->
@@ -87,6 +88,7 @@ defmodule OpenPlaatoKeg.KegConnectionHandler do
 
             case Registry.register(OpenPlaatoKeg.KegSocketRegistry, keg_id, socket) do
               {:ok, _} ->
+                OpenPlaatoKeg.KegWatchdog.record_connect(keg_id)
                 %{state | keg_id: keg_id}
 
               {:error, reason} ->

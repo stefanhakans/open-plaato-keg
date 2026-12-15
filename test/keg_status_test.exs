@@ -31,9 +31,8 @@ defmodule OpenPlaatoKeg.KegStatusTest do
     conn = conn(:get, "/api/kegs/status") |> HttpRouter.call(HttpRouter.init([]))
     assert conn.status == 200
 
-    assert conn.resp_body |> Poison.decode!() |> Enum.sort_by(& &1["id"]) == [
-             %{"id" => "offline", "connected" => false, "last_seen" => "2026-12-15T17:26:00Z"},
-             %{"id" => "online", "connected" => true, "last_seen" => "2026-12-15T20:00:00Z"}
-           ]
+    assert [offline, online] = conn.resp_body |> Poison.decode!() |> Enum.sort_by(& &1["id"])
+    assert %{"id" => "offline", "connected" => false, "last_seen" => "2026-12-15T17:26:00Z"} = offline
+    assert %{"id" => "online", "connected" => true, "last_seen" => "2026-12-15T20:00:00Z"} = online
   end
 end

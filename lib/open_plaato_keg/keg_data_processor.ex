@@ -208,7 +208,8 @@ defmodule OpenPlaatoKeg.KegDataProcessor do
           "amount_left" => Keyword.get(data, :amount_left),
           "keg_temperature" => Keyword.get(data, :keg_temperature),
           "percent_of_beer_left" => Keyword.get(data, :percent_of_beer_left),
-          "is_pouring" => Keyword.get(data, :is_pouring)
+          "is_pouring" => Keyword.get(data, :is_pouring),
+          "wifi_signal_strength" => Keyword.get(data, :wifi_signal_strength)
         }
         |> Enum.reject(fn {_, v} -> v == nil end)
         |> Map.new()

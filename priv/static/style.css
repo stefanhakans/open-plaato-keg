@@ -780,6 +780,16 @@ body {
   margin-left: 0.75rem;
 }
 
+.keg-wifi-badge {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: rgba(254, 252, 232, 0.55);
+  margin-right: 0.5rem;
+}
+
+.keg-wifi-badge.is-fair { color: #f59e0b; }
+.keg-wifi-badge.is-weak { color: #ef4444; }
+
 .keg-temp-badge {
   font-family: var(--font-mono);
   font-size: 0.82rem;

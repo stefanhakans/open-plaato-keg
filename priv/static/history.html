@@ -320,6 +320,7 @@
         const amountLeft    = entries.map(e => e.amount_left    != null ? parseFloat(e.amount_left)    : null);
         const temperature   = entries.map(e => e.keg_temperature != null ? parseFloat(e.keg_temperature) : null);
         const pctLeft       = entries.map(e => e.percent_of_beer_left != null ? parseFloat(e.percent_of_beer_left) : null);
+        const wifi          = entries.map(e => e.wifi_signal_strength != null ? parseFloat(e.wifi_signal_strength) : null);
 
         // Determine unit label from first non-null value (best effort)
         const unitLabel = 'Amount Left';
@@ -357,6 +358,17 @@
             spanGaps: true,
             hidden: true,
           },
+          {
+            label: 'Wi-Fi signal %',
+            data: wifi,
+            borderColor: '#a78bfa',
+            backgroundColor: 'transparent',
+            tension: 0.2,
+            yAxisID: 'yWifi',
+            pointRadius: 0,
+            spanGaps: true,
+            hidden: true,
+          },
         ];
 
         yScales = {
@@ -376,6 +388,15 @@
             position: 'left',
             title: { display: true, text: '% Left' },
             display: false,
+          },
+          yWifi: {
+            type: 'linear',
+            position: 'right',
+            min: 0,
+            max: 100,
+            title: { display: true, text: 'Wi-Fi %' },
+            grid: { drawOnChartArea: false },
+            display: 'auto',
           },
         };
       } else {
