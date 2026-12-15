@@ -58,7 +58,7 @@ git push origin "$tag"
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 echo "== Waiting for the build"
 run=""
-for _ in $(seq 1 30); do
+for _ in $(seq 1 90); do
   run=$(gh run list -R "$repo" --branch "$tag" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
   [ -n "$run" ] && break
   sleep 2
