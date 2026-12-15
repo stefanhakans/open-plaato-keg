@@ -452,50 +452,134 @@
     // ── Keg SVG graphic ────────────────────────────
     function buildKegSvg(pct, color, amount, unit) {
       const uid   = Math.random().toString(36).slice(2, 8);
-      const bTop  = 42;   // body top y
-      const bBot  = 178;  // body bottom y
-      const bH    = bBot - bTop;
-      const fillH = Math.max(0, bH * (pct / 100));
+      const bTop  = 44;   // top of the steel collar
+      const cBot  = 76;   // bottom of the collar at its sides; the glass body with the beer starts here
+      const bBot  = 182;  // bottom of the glass body at its sides (its bottom edge curves 11 lower); the foot ring hangs below it
+      const fillH = Math.max(0, (bBot - cBot) * (pct / 100));
       const fillY = bBot - fillH;
       const fc    = color || '#c9a849';
+      const body  = `M18,${bTop} V${bBot} A57,11 0 0 0 132,${bBot} V${bTop} Z`;
+      const collar = `M18,${bTop} V${cBot} A57,9 0 0 0 132,${cBot} V${bTop} Z`;
+      const rim   = `M18,${bBot} V${bBot + 9} A57,11 0 0 0 132,${bBot + 9} V${bBot} A57,11 0 0 1 18,${bBot} Z`;
+      // a short metal cylinder (x1..x2) from yTop down to yBot, with a curved bottom edge
+      const cyl   = (x1, x2, yTop, yBot, ry) => `M${x1},${yTop} V${yBot} A${(x2 - x1) / 2},${ry} 0 0 0 ${x2},${yBot} V${yTop} Z`;
+      // a hand grip slot in the collar, bent along the barrel's curve
+      const slot  = (x1, x2) => {
+        const pts = [];
+        for (let i = 0; i <= 8; i++) {
+          const x = x1 + (x2 - x1) * i / 8, t = (x - 75) / 57;
+          pts.push(`${x.toFixed(1)},${(bTop + 14 + 11 * Math.sqrt(1 - t * t)).toFixed(1)}`);
+        }
+        const d = 'M' + pts.join(' L');
+        return `<path d="${d}" fill="none" stroke="#9a9ab4" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${d}" fill="none" stroke="#22222f" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${d}" fill="none" stroke="#12121b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,-2.6)" opacity="0.8"/>`;
+      };
 
-      return `<svg viewBox="0 0 150 210" width="150" height="210" xmlns="http://www.w3.org/2000/svg">
+      // the grip on the far side: a slot in the inner wall, right of the neck, bent the other way
+      const back = [];
+      for (let i = 0; i <= 6; i++) {
+        const x = 90 + 24 * i / 6, t = (x - 75) / 50;
+        back.push(`${x.toFixed(1)},${(bTop + 1 - 9.5 * Math.sqrt(Math.max(0, 1 - t * t)) + 3.6).toFixed(1)}`);
+      }
+      const backD = 'M' + back.join(' L');
+
+      return `<svg viewBox="0 0 150 224" width="150" height="224" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <clipPath id="kc${uid}">
-      <rect x="18" y="${bTop}" width="114" height="${bH}" rx="6"/>
-    </clipPath>
-    <linearGradient id="kg${uid}" x1="0" y1="1" x2="0" y2="0">
-      <stop offset="0%" stop-color="${fc}" stop-opacity="0.55"/>
-      <stop offset="100%" stop-color="${fc}" stop-opacity="0.25"/>
+    <clipPath id="kc${uid}"><path d="${body}"/></clipPath>
+    <mask id="kk${uid}" maskUnits="userSpaceOnUse" x="0" y="0" width="150" height="224">
+      <rect width="150" height="224" fill="#fff"/>
+      <path d="${backD}" fill="none" stroke="#000" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+    <clipPath id="ko${uid}"><path d="${collar}"/></clipPath>
+    <linearGradient id="kl${uid}" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="${fc}" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="${fc}" stop-opacity="0.7"/>
     </linearGradient>
+    <!-- round shading: dark edges, bright stripe left of centre -->
+    <linearGradient id="ks${uid}" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%"  stop-color="#000" stop-opacity="0.65"/>
+      <stop offset="22%" stop-color="#fff" stop-opacity="0.16"/>
+      <stop offset="34%" stop-color="#fff" stop-opacity="0.05"/>
+      <stop offset="70%" stop-color="#000" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0.7"/>
+    </linearGradient>
+    <!-- brushed stainless steel -->
+    <linearGradient id="km${uid}" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%"  stop-color="#2a2a3a"/>
+      <stop offset="18%" stop-color="#8d8da6"/>
+      <stop offset="32%" stop-color="#d4d4e4"/>
+      <stop offset="48%" stop-color="#9a9ab2"/>
+      <stop offset="78%" stop-color="#4a4a60"/>
+      <stop offset="100%" stop-color="#1a1a26"/>
+    </linearGradient>
+    <linearGradient id="kv${uid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="kb${uid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0.4"/>
+    </linearGradient>
+    <radialGradient id="kt${uid}" cx="0.4" cy="0.35" r="0.75">
+      <stop offset="0%" stop-color="#c4c4d6"/>
+      <stop offset="100%" stop-color="#4a4a60"/>
+    </radialGradient>
+    <linearGradient id="ki${uid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8a8aa2"/>
+      <stop offset="100%" stop-color="#2a2a3a"/>
+    </linearGradient>
+    <radialGradient id="kr${uid}" cx="0.5" cy="0.3" r="0.8">
+      <stop offset="0%" stop-color="#3a3a4e"/>
+      <stop offset="100%" stop-color="#0c0c14"/>
+    </radialGradient>
+    <radialGradient id="kd${uid}" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#000" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
   </defs>
 
-  <!-- body bg -->
-  <rect x="18" y="${bTop}" width="114" height="${bH}" rx="6" fill="#0d0d16" stroke="#252535" stroke-width="2"/>
+  <!-- floor shadow -->
+  <ellipse cx="75" cy="${bBot + 21}" rx="62" ry="9" fill="url(#kd${uid})"/>
 
-  <!-- fill -->
+  <!-- body: dark glass, so the beer shows -->
+  <path d="${body}" fill="#0b0b14"/>
   <g clip-path="url(#kc${uid})">
-    <rect x="18" y="${fillY}" width="114" height="${fillH}" fill="url(#kg${uid})"/>
-    ${fillH > 2 ? `<rect x="18" y="${fillY}" width="114" height="3" fill="${fc}" opacity="0.7"/>` : ''}
+    ${fillH > 1 ? `<rect x="18" y="${fillY}" width="114" height="${bBot + 12 - fillY}" fill="url(#kl${uid})"/>
+    <ellipse cx="75" cy="${fillY}" rx="57" ry="10" fill="${fc}" opacity="0.95"/>
+    <ellipse cx="75" cy="${fillY}" rx="57" ry="10" fill="#fff" opacity="0.28"/>
+    <ellipse cx="75" cy="${fillY + 1}" rx="50" ry="7" fill="none" stroke="#fff" stroke-opacity="0.25" stroke-width="1"/>` : ''}
+    <rect x="18" y="${bTop}" width="114" height="${bBot + 12 - bTop}" fill="url(#ks${uid})"/>
+    <rect x="30" y="${cBot + 14}" width="5" height="${bBot - cBot - 30}" rx="2.5" fill="#fff" opacity="0.13"/>
+  </g>
+  <path d="${body}" fill="none" stroke="#2c2c40" stroke-width="2"/>
+
+  <!-- bottom rim: a foot ring hanging below the container, the counterpart of the top rim -->
+  <path d="${rim}" fill="url(#km${uid})" stroke="#0a0a12" stroke-width="1.4"/>
+  <path d="${rim}" fill="url(#kb${uid})"/>
+
+  <!-- steel collar with hand grip slots -->
+  <path d="${collar}" fill="url(#km${uid})" stroke="#0a0a12" stroke-width="1.4"/>
+  <g clip-path="url(#ko${uid})">
+    <rect x="18" y="${bTop}" width="114" height="${cBot - bTop + 10}" fill="url(#kv${uid})"/>
+    ${slot(32, 72)}
   </g>
 
-  <!-- bands -->
-  <rect x="16" y="78"  width="118" height="7" rx="3.5" fill="#151522" stroke="#252535" stroke-width="1.5"/>
-  <rect x="16" y="135" width="118" height="7" rx="3.5" fill="#151522" stroke="#252535" stroke-width="1.5"/>
+  <!-- top: rolled rim, inner wall with the back grip, recessed floor, neck and cap -->
+  <g mask="url(#kk${uid})">
+    <ellipse cx="75" cy="${bTop}" rx="57" ry="12" fill="url(#km${uid})" stroke="#0a0a12" stroke-width="1.4"/>
+    <ellipse cx="75" cy="${bTop + 1}" rx="50" ry="9.5" fill="url(#ki${uid})" stroke="#0a0a12" stroke-width="1"/>
+  </g>
+  <ellipse cx="75" cy="${bTop + 6}" rx="44" ry="6.5" fill="url(#kr${uid})" stroke="#0a0a12" stroke-width="1"/>
+  <path d="${cyl(63, 87, bTop - 6, bTop + 6, 3.5)}" fill="url(#km${uid})" stroke="#0a0a12" stroke-width="1.2"/>
+  <path d="${cyl(60, 90, bTop - 11, bTop - 6, 4)}" fill="url(#km${uid})" stroke="#0a0a12" stroke-width="1.2"/>
+  <ellipse cx="75" cy="${bTop - 11}" rx="15" ry="4" fill="url(#kt${uid})" stroke="#0a0a12" stroke-width="1.2"/>
+  <ellipse cx="75" cy="${bTop - 11}" rx="10" ry="2.5" fill="none" stroke="#6a6a82" stroke-width="0.8"/>
 
-  <!-- top cap -->
-  <ellipse cx="75" cy="${bTop}" rx="57" ry="11" fill="#111120" stroke="#252535" stroke-width="2"/>
-  <!-- valve stem -->
-  <rect x="58" y="20" width="34" height="22" rx="5" fill="#1a1a28" stroke="#252535" stroke-width="1.5"/>
-  <ellipse cx="75" cy="20" rx="12" ry="5" fill="#222234" stroke="#252535" stroke-width="1.5"/>
-
-  <!-- bottom cap -->
-  <ellipse cx="75" cy="${bBot}" rx="57" ry="11" fill="#111120" stroke="#252535" stroke-width="2"/>
-
-  <!-- pct text -->
-  <text x="75" y="118" text-anchor="middle" fill="white" font-size="28" font-weight="bold" font-family="system-ui,sans-serif">${Math.round(pct)}%</text>
+  <!-- text -->
+  <text x="75" y="130" text-anchor="middle" fill="white" font-size="28" font-weight="bold" font-family="system-ui,sans-serif" stroke="#000" stroke-opacity="0.55" stroke-width="3" paint-order="stroke">${Math.round(pct)}%</text>
   ${amount != null
-    ? `<text x="75" y="138" text-anchor="middle" fill="#8a8a9a" font-size="12" font-family="system-ui,sans-serif">${parseFloat(amount).toFixed(1)} ${unit || ''}</text>`
+    ? `<text x="75" y="149" text-anchor="middle" fill="#e8e8f0" font-size="12" font-family="system-ui,sans-serif" stroke="#000" stroke-opacity="0.55" stroke-width="2.5" paint-order="stroke">${parseFloat(amount).toFixed(1)} ${unit || ''}</text>`
     : ''}
 </svg>`;
     }
@@ -509,7 +593,7 @@
       const tempRaw   = keg ? (keg.keg_temperature ?? keg.keg_temperature_c ?? null) : null;
       const tempStr   = tempRaw != null ? `🌡️ ${parseFloat(tempRaw).toFixed(1)}` : '';
       const amount    = keg?.amount_left ?? null;
-      const unit      = keg?.beer_left_unit ?? '';
+      const unit      = keg?.beer_left_unit === 'litre' ? 'L' : (keg?.beer_left_unit ?? '');  // same short form as the Dashboard
       const tempUnit  = keg?.temperature_unit ?? '°C';
 
       const card = document.createElement('div');
