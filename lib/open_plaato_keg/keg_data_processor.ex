@@ -22,10 +22,30 @@ defmodule OpenPlaatoKeg.KegDataProcessor do
   end
 
   def handle_cast({:keg_data, data}, state) do
-    data
-    |> decode()
-    |> process(state)
+    {:noreply, state} =
+      data
+      |> decode()
+      |> process(state)
+
+    {:noreply, touch_last_seen(state)}
   end
+
+  # Record when a keg last sent anything (heartbeats included), throttled, so
+  # the UI can show "last seen" and KegWatchdog can notice a keg going offline.
+  @last_seen_every_ms 15_000
+
+  defp touch_last_seen(%{device_type: :keg, id: id} = state) when is_binary(id) do
+    now = System.monotonic_time(:millisecond)
+
+    if now - Map.get(state, :last_seen_written, now - @last_seen_every_ms) >= @last_seen_every_ms do
+      KegData.publish(id, last_seen: DateTime.utc_now() |> DateTime.truncate(:second) |> DateTime.to_iso8601())
+      Map.put(state, :last_seen_written, now)
+    else
+      state
+    end
+  end
+
+  defp touch_last_seen(state), do: state
 
   defp process([], state), do: {:noreply, state}
 

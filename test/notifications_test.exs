@@ -54,14 +54,14 @@ defmodule OpenPlaatoKeg.NotificationsTest do
 
   describe "settings" do
     test "every kind is off by default" do
-      assert {200, %{"last_pour" => false}} = call(:get, "/api/config/notifications")
+      assert {200, %{"last_pour" => false, "keg_offline" => false}} = call(:get, "/api/config/notifications")
     end
 
     test "can be turned on and off; unknown kinds and non-boolean values are ignored" do
       assert {200, %{"last_pour" => true}} =
                call(:post, "/api/config/notifications", %{"last_pour" => true, "evil" => true})
 
-      assert Notifications.settings() == %{"last_pour" => true}
+      assert Notifications.settings() == %{"last_pour" => true, "keg_offline" => false}
 
       assert {200, %{"last_pour" => true}} = call(:post, "/api/config/notifications", %{"last_pour" => "false"})
       assert {200, %{"last_pour" => false}} = call(:post, "/api/config/notifications", %{"last_pour" => false})
@@ -70,7 +70,7 @@ defmodule OpenPlaatoKeg.NotificationsTest do
     test "changes without the same-origin header are refused" do
       assert {403, _} = call(:post, "/api/config/notifications", %{"last_pour" => true}, false)
       assert {403, _} = call(:post, "/api/notifications/test", %{}, false)
-      assert Notifications.settings() == %{"last_pour" => false}
+      assert Notifications.settings() == %{"last_pour" => false, "keg_offline" => false}
       refute_received {:broadcast, _}
     end
   end
@@ -110,6 +110,38 @@ defmodule OpenPlaatoKeg.NotificationsTest do
 
       Notifications.last_pour(@keg, @pour)
       refute_received {:broadcast, _}
+    end
+  end
+
+  describe "keg offline" do
+    test "nothing is sent while the setting is off" do
+      Notifications.keg_offline(@keg)
+      Notifications.keg_online(@keg)
+      refute_received {:broadcast, _}
+    end
+
+    test "names the keg with its tap and beer, offline and back online" do
+      Notifications.update_settings(%{"keg_offline" => true})
+      KegData.publish(@keg, id: @keg, my_label: "Plaato New")
+      BeerDB.put_tap("t1", %{tap_number: 1, tap_name: "Left", name: "Nessie", keg_id: @keg})
+
+      Notifications.keg_offline(@keg)
+      assert %{"kind" => "keg_offline", "text" => "Plaato New (Left: Nessie) has sent no data for 5 minutes." <> _} =
+               received_notification()
+
+      Notifications.keg_online(@keg)
+      assert %{"kind" => "keg_online", "text" => "Plaato New (Left: Nessie) is connected again."} = received_notification()
+    end
+
+    test "falls back to the tap, or to a generic name" do
+      Notifications.update_settings(%{"keg_offline" => true})
+
+      Notifications.keg_offline(@keg)
+      assert %{"text" => "A keg has sent no data" <> _} = received_notification()
+
+      BeerDB.put_tap("t1", %{tap_number: 2, tap_name: "", name: "Stout", keg_id: @keg})
+      Notifications.keg_online(@keg)
+      assert %{"text" => "Tap 2: Stout is connected again."} = received_notification()
     end
   end
 

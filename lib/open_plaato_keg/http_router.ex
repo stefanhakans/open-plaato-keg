@@ -111,6 +111,19 @@ defmodule OpenPlaatoKeg.HttpRouter do
     |> send_resp(200, Poison.encode!(data))
   end
 
+  # Connection status for the offline badges: every keg, whether it's
+  # connected, and when it last sent anything.
+  get "api/kegs/status" do
+    connected = MapSet.new(KegCommander.connected_kegs())
+
+    status =
+      Enum.map(KegData.devices(), fn id ->
+        %{id: id, connected: MapSet.member?(connected, id), last_seen: KegData.get(id)[:last_seen]}
+      end)
+
+    json_response(conn, 200, status)
+  end
+
   get "api/kegs" do
     data = KegData.all()
 

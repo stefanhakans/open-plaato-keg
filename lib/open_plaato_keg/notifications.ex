@@ -3,8 +3,8 @@ defmodule OpenPlaatoKeg.Notifications do
   Notifications shown in the web UI (a pop-up on the Tap List and Kegs pages),
   each kind enabled separately in Dashboard Setup. All kinds are off by default.
 
-  Kinds: "last_pour". Later kinds (low beer, temperature, leak) and delivery to
-  phones can be added alongside.
+  Kinds: "last_pour" and "keg_offline" (offline, and back online). Later kinds
+  (low beer, temperature, leak) and delivery to phones can be added alongside.
   """
 
   require Logger
@@ -14,7 +14,7 @@ defmodule OpenPlaatoKeg.Notifications do
   alias OpenPlaatoKeg.Models.KegData
   alias OpenPlaatoKeg.WebSocketHandler
 
-  @kinds ["last_pour"]
+  @kinds ["last_pour", "keg_offline"]
 
   def kinds, do: @kinds
 
@@ -64,6 +64,34 @@ defmodule OpenPlaatoKeg.Notifications do
     :ok
   end
 
+  @doc "A keg that stopped sending data (from KegWatchdog). Sent only when enabled."
+  def keg_offline(keg_id) do
+    if enabled?("keg_offline") do
+      broadcast(%{
+        kind: "keg_offline",
+        keg_id: keg_id,
+        title: "Keg offline ⚠️",
+        text: "#{display_name(keg_id)} has sent no data for 5 minutes. Check its power and Wi-Fi."
+      })
+    end
+
+    :ok
+  end
+
+  @doc "A keg that is connected again after being reported offline."
+  def keg_online(keg_id) do
+    if enabled?("keg_offline") do
+      broadcast(%{
+        kind: "keg_online",
+        keg_id: keg_id,
+        title: "Keg back online ✅",
+        text: "#{display_name(keg_id)} is connected again."
+      })
+    end
+
+    :ok
+  end
+
   @doc "Sends a sample notification so the user can see how it looks."
   def send_test do
     broadcast(%{
@@ -93,6 +121,25 @@ defmodule OpenPlaatoKeg.Notifications do
         "your keg"
 
     {beer, place}
+  end
+
+  # "Plaato New (Left: Nessie)": the keg's label plus the tap and beer it serves.
+  defp display_name(keg_id) do
+    keg = KegData.get(keg_id)
+    tap = Enum.find(all_taps(), fn tap -> tap[:keg_id] == keg_id end)
+
+    tap_part =
+      if tap do
+        place = present(tap[:tap_name]) || (tap[:tap_number] && "Tap #{tap[:tap_number]}")
+        [place, present(tap[:name])] |> Enum.filter(& &1) |> Enum.join(": ") |> present()
+      end
+
+    case {present(keg[:my_label]), tap_part} do
+      {nil, nil} -> "A keg"
+      {label, nil} -> label
+      {nil, tap_part} -> tap_part
+      {label, tap_part} -> "#{label} (#{tap_part})"
+    end
   end
 
   defp all_taps do

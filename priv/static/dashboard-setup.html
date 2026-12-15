@@ -287,7 +287,13 @@
                       <input type="checkbox" id="notifyLastPour">
                       <strong>Last pour</strong> — "Cheers! 0.33 L of … poured from …"
                     </label>
-                    <p class="help">Saved straight away. Shown as a pop-up on the Tap List and Kegs pages while they're open.</p>
+                  </div>
+                  <div class="field">
+                    <label class="checkbox">
+                      <input type="checkbox" id="notifyKegOffline">
+                      <strong>Keg offline</strong> — when a keg has sent nothing for 5 minutes, and when it's back
+                    </label>
+                    <p class="help">Saved straight away. Shown as a pop-up on the Tap List and Kegs pages while they're open. Offline kegs are always marked on their cards.</p>
                   </div>
 
                   <div class="field">
@@ -625,28 +631,34 @@
       }
 
       // ── Notifications ────────────────────────────────────
-      const notifyLastPour = document.getElementById('notifyLastPour');
+      // Notification kind → its checkbox
+      const notificationBoxes = {
+        last_pour: document.getElementById('notifyLastPour'),
+        keg_offline: document.getElementById('notifyKegOffline'),
+      };
 
       async function loadNotificationSettings() {
         try {
           const s = await fetch('/api/config/notifications').then(r => r.json());
-          notifyLastPour.checked = s.last_pour === true;
+          for (const [kind, box] of Object.entries(notificationBoxes)) box.checked = s[kind] === true;
         } catch (_) {}
       }
 
-      notifyLastPour.addEventListener('change', async () => {
-        try {
-          const res = await fetch('/api/config/notifications', {
-            method: 'POST',
-            headers: { ...sameOriginHeader, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ last_pour: notifyLastPour.checked })
-          });
-          if (!res.ok) throw new Error(res.status);
-        } catch (e) {
-          notifyLastPour.checked = !notifyLastPour.checked;
-          alert('Could not save the notification setting: ' + e.message);
-        }
-      });
+      for (const [kind, box] of Object.entries(notificationBoxes)) {
+        box.addEventListener('change', async () => {
+          try {
+            const res = await fetch('/api/config/notifications', {
+              method: 'POST',
+              headers: { ...sameOriginHeader, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ [kind]: box.checked })
+            });
+            if (!res.ok) throw new Error(res.status);
+          } catch (e) {
+            box.checked = !box.checked;
+            alert('Could not save the notification setting: ' + e.message);
+          }
+        });
+      }
 
       document.getElementById('testNotificationBtn').addEventListener('click', async () => {
         const res = await fetch('/api/notifications/test', { method: 'POST', headers: sameOriginHeader });
