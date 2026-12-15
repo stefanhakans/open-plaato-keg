@@ -267,6 +267,13 @@ Configure your tap list:
 
 Customize the look of all pages: colors, fonts, background image, home page and time format. Under **Tap List Header** you can replace the "TAP ROOM" title with your own name and the beer glass with your own logo (PNG, JPG, WebP or GIF, max 2 MB).
 
+Under **Notifications** you can turn on pop-ups (all off by default):
+- **Last pour** — "Cheers! 0.33 L of Nessie poured from Keezer left." after each pour.
+
+Notifications appear as a pop-up on the Tap List and Kegs pages while they're open; **Send test notification** shows a sample. Browsers only allow system notifications on secure origins, so on the server's own computer (`http://localhost:8085`) you can also allow system notifications for when the page is in the background.
+
+A pour counts when the keg reports the end of a pour followed by its volume, and its amount drops by at least half that volume — so pressing on the scale, or the keg resending its last pour when it reconnects, doesn't notify.
+
 #### `/setup.html` — Keg Setup
 
 Configure and control connected kegs:
@@ -575,6 +582,22 @@ Send commands to a connected keg:
 #### `GET /uploads/tap-handles/:filename`
 
 * **Description:** Serves uploaded tap handle images.
+
+### Notifications API
+
+#### `GET /api/config/notifications`
+
+* **Response:** `{ "last_pour": false }` — every kind with its on/off state (all off by default).
+
+#### `POST /api/config/notifications`
+
+* **Description:** Turn kinds on or off, e.g. `{ "last_pour": true }`. Unknown kinds and non-boolean values are ignored. Requires an `X-Requested-With` header.
+
+#### `POST /api/notifications/test`
+
+* **Description:** Send a sample notification to all open pages (requires `X-Requested-With`).
+
+Notifications reach the pages over the WebSocket (`/ws`) as `{ "type": "notification", "notification": { "kind": "last_pour", "keg_id": "...", "title": "Cheers! 🍺", "text": "0.33 L of Nessie poured from Keezer left.", "volume": 0.33, "at": "2026-12-15T17:46:11Z" } }`. The message has no top-level `id`, so clients that treat messages with an `id` as keg updates ignore it.
 
 ### Tap List Header API
 

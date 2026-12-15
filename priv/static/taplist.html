@@ -581,7 +581,7 @@
       ws.addEventListener('message', ev => {
         try {
           const data = JSON.parse(ev.data);
-          if (data.type === 'airlock') return;
+          if (data.type === 'airlock' || data.type === 'notification') return;
           if (data.id && kegsData[data.id] !== undefined) {
             kegsData[data.id] = { ...kegsData[data.id], ...data };
             updateCard(data.id);
@@ -596,5 +596,6 @@
     setInterval(loadAll, 60000);
     connectWS();
   </script>
+  <script src="/notifications.js"></script>
 </body>
 </html>

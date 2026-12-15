@@ -698,6 +698,7 @@
 
       socket.addEventListener("message", (event) => {
         const data = JSON.parse(event.data);
+        if (data.type) return; // airlock/notification messages aren't keg updates
         // Only update if this is the currently selected keg
         if (data.id === kegIdSelect.value) {
           currentKegData = { ...currentKegData, ...data };

@@ -60,6 +60,22 @@ defmodule OpenPlaatoKeg.WebSocketHandler do
     )
   end
 
+  # Wrapped in its own field with no top-level "id": pages that treat unknown
+  # messages as keg updates match on "id" and so leave this one alone.
+  def broadcast_notification(notification) do
+    message = Poison.encode!(%{type: "notification", notification: notification})
+
+    Registry.dispatch(
+      OpenPlaatoKeg.WebSocketConnectionRegistry,
+      "websocket_clients",
+      fn entries ->
+        for {pid, _} <- entries do
+          send(pid, {:broadcast, message})
+        end
+      end
+    )
+  end
+
   def publish_transfer_scale(id) do
     scale_data = TransferScaleData.get(id)
     message = Poison.encode!(%{type: "transfer_scale", data: scale_data})

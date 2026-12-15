@@ -276,6 +276,30 @@
                 </div>
               </div>
 
+              <!-- Notifications -->
+              <div class="card section-card">
+                <div class="card-header">
+                  <p class="card-header-title">Notifications</p>
+                </div>
+                <div class="card-content">
+                  <div class="field">
+                    <label class="checkbox">
+                      <input type="checkbox" id="notifyLastPour">
+                      <strong>Last pour</strong> — "Cheers! 0.33 L of … poured from …"
+                    </label>
+                    <p class="help">Saved straight away. Shown as a pop-up on the Tap List and Kegs pages while they're open.</p>
+                  </div>
+
+                  <div class="field">
+                    <div class="control" style="display:flex; gap: 0.5rem; flex-wrap: wrap;">
+                      <button class="button is-info" id="testNotificationBtn">Send test notification</button>
+                      <button class="button is-light" id="systemNotificationsBtn" style="display:none;">Allow system notifications</button>
+                    </div>
+                    <p class="help" id="systemNotificationsHelp" style="display:none;"></p>
+                  </div>
+                </div>
+              </div>
+
               <!-- Home Page -->
               <div class="card section-card">
                 <div class="card-header">
@@ -600,6 +624,67 @@
         document.getElementById('removeLogoBtn').style.display = '';
       }
 
+      // ── Notifications ────────────────────────────────────
+      const notifyLastPour = document.getElementById('notifyLastPour');
+
+      async function loadNotificationSettings() {
+        try {
+          const s = await fetch('/api/config/notifications').then(r => r.json());
+          notifyLastPour.checked = s.last_pour === true;
+        } catch (_) {}
+      }
+
+      notifyLastPour.addEventListener('change', async () => {
+        try {
+          const res = await fetch('/api/config/notifications', {
+            method: 'POST',
+            headers: { ...sameOriginHeader, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ last_pour: notifyLastPour.checked })
+          });
+          if (!res.ok) throw new Error(res.status);
+        } catch (e) {
+          notifyLastPour.checked = !notifyLastPour.checked;
+          alert('Could not save the notification setting: ' + e.message);
+        }
+      });
+
+      document.getElementById('testNotificationBtn').addEventListener('click', async () => {
+        const res = await fetch('/api/notifications/test', { method: 'POST', headers: sameOriginHeader });
+        if (!res.ok) alert('Test failed: ' + res.status);
+      });
+
+      // System notifications only work in secure contexts (e.g. http://localhost
+      // on the server's own computer), not on http://<ip-address>.
+      function updateSystemNotificationsUi() {
+        const btn = document.getElementById('systemNotificationsBtn');
+        const help = document.getElementById('systemNotificationsHelp');
+        const n = window.opkNotifications;
+        if (!n || !n.systemNotificationsSupported()) {
+          btn.style.display = 'none';
+          help.style.display = 'none';
+          return;
+        }
+        help.style.display = '';
+        if (n.systemNotificationsAllowed()) {
+          btn.style.display = 'none';
+          help.textContent = 'System notifications are on for this browser: shown when the page is in the background.';
+        } else if (Notification.permission === 'denied') {
+          btn.style.display = 'none';
+          help.textContent = 'System notifications are blocked in this browser\'s site settings.';
+        } else {
+          btn.style.display = '';
+          help.textContent = 'Also show a system notification when the page is in the background.';
+        }
+      }
+
+      document.getElementById('systemNotificationsBtn').addEventListener('click', async () => {
+        await window.opkNotifications.requestSystemPermission();
+        updateSystemNotificationsUi();
+      });
+
+      // notifications.js loads after this script.
+      window.addEventListener('load', updateSystemNotificationsUi);
+
       // ── Reset buttons ────────────────────────────────────
       document.getElementById('resetColorsBtn').addEventListener('click', () => {
         document.getElementById('accentColor').value = DEFAULTS.accent_color;
@@ -773,6 +858,8 @@
       }).catch(() => {});
 
       loadTheme();
+      loadNotificationSettings();
     </script>
-  </body>
+    <script src="/notifications.js"></script>
+</body>
 </html>

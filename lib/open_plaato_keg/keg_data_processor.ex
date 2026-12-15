@@ -8,6 +8,7 @@ defmodule OpenPlaatoKeg.KegDataProcessor do
   alias OpenPlaatoKeg.Models.KegData
   alias OpenPlaatoKeg.PlaatoData
   alias OpenPlaatoKeg.PlaatoProtocol
+  alias OpenPlaatoKeg.PourDetector
 
   # IMPORTANT:
   # This GenServer must be per-connection, NOT globally named.
@@ -200,7 +201,20 @@ defmodule OpenPlaatoKeg.KegDataProcessor do
         do: Map.delete(state, :pending_internal),
         else: state
 
+    state = if confirmed_keg? and id != nil, do: detect_pours(id, data_with_id, state), else: state
+
     {:noreply, state}
+  end
+
+  # Finished pours → last-pour notifications (sent only when enabled).
+  defp detect_pours(id, data, state) do
+    unit = KegData.get(id)[:beer_left_unit]
+    detector = state[:pour_detector] || PourDetector.new()
+
+    {detector, pours} = PourDetector.update(detector, data, System.monotonic_time(:millisecond), unit)
+    Enum.each(pours, &OpenPlaatoKeg.Notifications.last_pour(id, &1))
+
+    Map.put(state, :pour_detector, detector)
   end
 
   defp cache_pending_internal(payload, %{device_type: nil} = state) do

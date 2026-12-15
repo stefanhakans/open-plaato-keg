@@ -1328,6 +1328,31 @@ defmodule OpenPlaatoKeg.HttpRouter do
     json_response(conn, 200, %{status: "ok"})
   end
 
+  # ============================================
+  # Notifications (pop-ups in the web UI); every kind is off by default
+  # ============================================
+
+  get "api/config/notifications" do
+    json_response(conn, 200, OpenPlaatoKeg.Notifications.settings())
+  end
+
+  post "api/config/notifications" do
+    if require_same_origin(conn) == :ok do
+      json_response(conn, 200, OpenPlaatoKeg.Notifications.update_settings(conn.body_params || %{}))
+    else
+      json_response(conn, 403, %{error: "cross_site_request"})
+    end
+  end
+
+  post "api/notifications/test" do
+    if require_same_origin(conn) == :ok do
+      OpenPlaatoKeg.Notifications.send_test()
+      json_response(conn, 200, %{status: "ok"})
+    else
+      json_response(conn, 403, %{error: "cross_site_request"})
+    end
+  end
+
   # Custom logo shown left of the tap list title instead of the beer glass.
   # The file content must be a PNG/JPEG/WebP/GIF image (checked by its magic
   # bytes, not the browser's content type); SVG is refused because it can

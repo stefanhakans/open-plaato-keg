@@ -436,6 +436,7 @@
 
         socket.addEventListener('message', (event) => {
             const msg = JSON.parse(event.data);
+            if (msg.type === 'notification') return; // shown by notifications.js
             if (msg.type === 'keg_removed') {
                 const col = document.querySelector(`#kegContainer [data-keg-id="${cssEscapeAttrValue(msg.id)}"]`)?.closest('.column');
                 if (col) col.remove();
@@ -485,5 +486,6 @@
         });
     </script>
 
+  <script src="/notifications.js"></script>
 </body>
 </html>
