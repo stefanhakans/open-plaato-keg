@@ -273,6 +273,33 @@
                     </div>
                     <p class="help">PNG (transparent works best), JPG, WebP or GIF, max 2 MB. Replaces the beer glass.</p>
                   </div>
+
+                  <div class="field">
+                    <a class="button is-light" href="/qr.html">Print a QR code sign</a>
+                    <p class="help">A sign with your name, logo and a QR code guests can scan to open the tap list.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Kiosk mode -->
+              <div class="card section-card">
+                <div class="card-header">
+                  <p class="card-header-title">Kiosk Mode</p>
+                </div>
+                <div class="card-content">
+                  <p style="margin-bottom:0.75rem;">
+                    For a screen by the taps (an old phone or tablet): the Tap List without menus, with the mouse
+                    pointer hidden, and reloading itself after a server update.
+                  </p>
+                  <div class="field has-addons">
+                    <div class="control is-expanded">
+                      <input class="input" type="text" id="kioskUrl" readonly>
+                    </div>
+                    <div class="control">
+                      <a class="button is-info" id="kioskOpen" target="_blank" rel="noopener">Open</a>
+                    </div>
+                  </div>
+                  <p class="help">Open this address on the display and add it to its home screen. Keeping the screen on works on <code>localhost</code>; elsewhere, set the device itself to stay awake.</p>
                 </div>
               </div>
 
@@ -379,6 +406,42 @@
                     </label>
                     <input type="range" id="bgOpacity" min="0" max="80" value="15">
                     <p class="help">Darkens the image so text stays readable.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Backup -->
+              <div class="card section-card">
+                <div class="card-header">
+                  <p class="card-header-title">Backup</p>
+                </div>
+                <div class="card-content">
+                  <p style="margin-bottom:0.75rem;">
+                    Save the whole setup to a file — taps, beverages, tap handle images, logo, keg names and beer
+                    details, and these settings — and load it on another server (or after a reinstall).
+                    Measured history isn't included.
+                  </p>
+                  <div class="field">
+                    <label class="checkbox">
+                      <input type="checkbox" id="backupSecrets">
+                      Include passwords and tokens (Brewfather, Grainfather, Watchtower) — keep that file private
+                    </label>
+                  </div>
+                  <div class="field">
+                    <button class="button is-info" id="backupExportBtn">Export backup</button>
+                  </div>
+                  <hr>
+                  <div class="field">
+                    <label class="label">Import a backup</label>
+                    <div class="control" style="display:flex; gap: 0.5rem; flex-wrap: wrap; align-items:center;">
+                      <label class="button is-info">
+                        Choose backup file…
+                        <input type="file" id="backupFile" accept=".json,application/json" style="display:none;">
+                      </label>
+                      <span id="backupFileName" class="help" style="margin:0;"></span>
+                    </div>
+                    <div id="backupPreview" style="display:none; margin-top: 0.75rem;"></div>
+                    <p class="help">You see what's in the file before anything is changed. Items in the backup are added or replace their namesakes; nothing else is deleted.</p>
                   </div>
                 </div>
               </div>
@@ -629,6 +692,114 @@
         document.getElementById('currentLogoWrap').style.display = '';
         document.getElementById('removeLogoBtn').style.display = '';
       }
+
+      // ── Backup ───────────────────────────────────────────
+      document.getElementById('backupExportBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('backupExportBtn');
+        btn.classList.add('is-loading');
+        try {
+          const res = await fetch('/api/backup/export', {
+            method: 'POST',
+            headers: { ...sameOriginHeader, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ include_secrets: document.getElementById('backupSecrets').checked })
+          });
+          if (!res.ok) throw new Error(res.status);
+          const name = (res.headers.get('content-disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'open-plaato-keg-backup.json';
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(await res.blob());
+          link.download = name;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+        } catch (e) {
+          alert('Export failed: ' + e.message);
+        } finally {
+          btn.classList.remove('is-loading');
+        }
+      });
+
+      const backupErrors = {
+        not_json: 'The file is not JSON.',
+        not_a_backup: 'The file is not an Open Plaato Keg backup.',
+        unsupported_version: 'The backup is from a newer, unsupported version.',
+        no_file: 'No file was sent.',
+      };
+
+      async function sendBackup(file, mode) {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('mode', mode);
+        const res = await fetch('/api/backup/import', { method: 'POST', headers: sameOriginHeader, body: form });
+        const data = await res.json();
+        if (!res.ok) throw new Error(backupErrors[data.error] || data.error || res.status);
+        return data;
+      }
+
+      // Built with DOM nodes and textContent: the summary contains text from the file.
+      function showBackupSummary(file, summary) {
+        const box = document.getElementById('backupPreview');
+        box.replaceChildren();
+        const list = document.createElement('ul');
+        const lines = [
+          `${summary.taps} taps, ${summary.beverages} beverages, ${summary.tap_handles} tap handle images`,
+          `${summary.kegs} kegs (names and beer details), ${summary.airlocks} airlocks`,
+          `Files: ${summary.files.length ? summary.files.join(', ') : 'none'}`,
+          `Settings: ${summary.settings.length ? summary.settings.join(', ') : 'none'}`,
+        ];
+        for (const line of lines) {
+          const li = document.createElement('li');
+          li.textContent = line;
+          list.append(li);
+        }
+        box.append(list);
+
+        if (summary.skipped.length) {
+          const warn = document.createElement('p');
+          warn.className = 'has-text-warning';
+          warn.textContent = `Skipped (invalid): ${summary.skipped.join('; ')}`;
+          box.append(warn);
+        }
+
+        if (summary.applied) {
+          const done = document.createElement('p');
+          done.className = 'has-text-success';
+          done.textContent = 'Imported. Reload any open pages to see the changes.';
+          box.append(done);
+        } else {
+          const apply = document.createElement('button');
+          apply.className = 'button is-primary';
+          apply.style.marginTop = '0.5rem';
+          apply.textContent = 'Import now';
+          apply.addEventListener('click', async () => {
+            if (!confirm('Import this backup? Items in it are added or replace their namesakes.')) return;
+            apply.classList.add('is-loading');
+            try {
+              showBackupSummary(file, await sendBackup(file, 'apply'));
+            } catch (e) {
+              alert('Import failed: ' + e.message);
+              apply.classList.remove('is-loading');
+            }
+          });
+          box.append(apply);
+        }
+        box.style.display = '';
+      }
+
+      document.getElementById('backupFile').addEventListener('change', async function () {
+        const file = this.files[0];
+        if (!file) return;
+        document.getElementById('backupFileName').textContent = file.name;
+        try {
+          showBackupSummary(file, await sendBackup(file, 'preview'));
+        } catch (e) {
+          alert('Could not read the backup: ' + e.message);
+        }
+        this.value = '';
+      });
+
+      // ── Kiosk mode ───────────────────────────────────────
+      const kioskUrl = `${location.origin}/taplist.html?kiosk=1`;
+      document.getElementById('kioskUrl').value = kioskUrl;
+      document.getElementById('kioskOpen').href = kioskUrl;
 
       // ── Notifications ────────────────────────────────────
       // Notification kind → its checkbox

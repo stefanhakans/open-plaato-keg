@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Code Sign</title>
+  <style>@import url("style.css");</style>
+  <link rel="stylesheet" href="/theme.css">
+  <style>
+    .qr-controls { max-width: 40rem; margin: 1.5rem auto; padding: 0 1rem; }
+    .qr-sign {
+      width: 12cm; margin: 1.5rem auto; padding: 1.2cm 1cm; text-align: center;
+      background: #fff; color: #111; border-radius: 12px;
+      font-family: var(--taplist-title-font, Georgia, "Times New Roman", serif);
+    }
+    .qr-sign-brand { display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin-bottom: 0.4cm; }
+    .qr-sign-logo { height: 1.6cm; width: auto; max-width: 4cm; object-fit: contain; }
+    .qr-sign-glass { font-size: 1.2cm; line-height: 1; }
+    .qr-sign-title { font-size: 0.9cm; font-weight: bold; letter-spacing: 0.04em; }
+    .qr-sign-call { font-size: 0.5cm; margin: 0.2cm 0 0.5cm; }
+    .qr-sign-code { width: 8cm; height: 8cm; display: block; margin: 0 auto; }
+    .qr-sign-url { font-family: monospace; font-size: 0.3cm; margin-top: 0.4cm; color: #555; word-break: break-all; }
+    .qr-sign-hint { font-size: 0.32cm; margin-top: 0.15cm; color: #555; }
+
+    @media print {
+      @page { margin: 1cm; }
+      body, html { background: #fff !important; }
+      .no-print { display: none !important; }
+      .qr-sign { margin: 0 auto; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+  <div class="qr-controls no-print">
+    <p><a href="/dashboard-setup.html">← Dashboard Setup</a></p>
+    <h1 class="title is-3">QR Code Sign</h1>
+    <p class="subtitle is-6">Print it and put it by the taps: guests on your Wi-Fi scan it to see what's on tap.</p>
+
+    <div class="field">
+      <label class="label" for="qrUrl">Address in the QR code</label>
+      <div class="field has-addons">
+        <div class="control is-expanded">
+          <input class="input" type="url" id="qrUrl" maxlength="300" />
+        </div>
+        <div class="control">
+          <button class="button is-info" id="qrUpdate">Update</button>
+        </div>
+      </div>
+      <p class="help" id="qrHelp">Phones must be on the same Wi-Fi as the server.</p>
+    </div>
+
+    <div class="buttons">
+      <button class="button is-primary" onclick="window.print()">Print</button>
+    </div>
+  </div>
+
+  <div class="qr-sign">
+    <div class="qr-sign-brand">
+      <span class="qr-sign-glass" id="signGlass">🍺</span>
+      <span class="qr-sign-title" id="signTitle">TAP ROOM</span>
+    </div>
+    <div class="qr-sign-call">Scan to see what's on tap</div>
+    <img class="qr-sign-code" id="signCode" alt="QR code linking to the tap list" />
+    <div class="qr-sign-url" id="signUrl"></div>
+    <div class="qr-sign-hint">Connect to the Wi-Fi first</div>
+  </div>
+
+  <script>
+    const urlInput = document.getElementById('qrUrl');
+
+    function render() {
+      const url = urlInput.value.trim();
+      if (!/^https?:\/\/\S+$/.test(url)) {
+        document.getElementById('qrHelp').textContent = 'Enter an address starting with http:// or https://';
+        return;
+      }
+      document.getElementById('signCode').src = '/api/qr.svg?text=' + encodeURIComponent(url);
+      document.getElementById('signUrl').textContent = url;
+    }
+
+    document.getElementById('qrUpdate').addEventListener('click', render);
+    urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') render(); });
+
+    // Default: this page's own address, unless it was opened as localhost —
+    // then the server's network address, which phones can reach.
+    async function defaultUrl() {
+      const local = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(location.hostname);
+      if (!local) return `${location.origin}/taplist.html`;
+      try {
+        const { addresses } = await fetch('/api/server/addresses').then(r => r.json());
+        if (addresses && addresses.length) {
+          if (addresses.length > 1) {
+            document.getElementById('qrHelp').textContent =
+              `This server has several addresses (${addresses.join(', ')}); pick the one on your Wi-Fi.`;
+          }
+          return `${addresses[0]}/taplist.html`;
+        }
+      } catch (_) {}
+      return `${location.origin}/taplist.html`;
+    }
+
+    // Tap room name and logo from Dashboard Setup → Tap List Header.
+    async function loadBranding() {
+      try {
+        const theme = await fetch('/api/config/theme').then(r => r.json());
+        const title = (theme.taplist_title || '').trim();
+        if (title) document.getElementById('signTitle').textContent = title;
+      } catch (_) {}
+
+      const logo = new Image();
+      logo.onload = () => {
+        logo.className = 'qr-sign-logo';
+        logo.alt = '';
+        document.getElementById('signGlass').replaceWith(logo);
+      };
+      logo.src = '/uploads/logo';
+    }
+
+    (async () => {
+      loadBranding();
+      urlInput.value = await defaultUrl();
+      render();
+    })();
+  </script>
+</body>
+</html>

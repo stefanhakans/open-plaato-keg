@@ -1389,6 +1389,86 @@ defmodule OpenPlaatoKeg.HttpRouter do
     end
   end
 
+  # ============================================
+  # Backup: export / import the whole setup (OpenPlaatoKeg.Backup)
+  # POST (not GET) with X-Requested-With, so neither can be triggered from
+  # another web page.
+  # ============================================
+
+  post "api/backup/export" do
+    if require_same_origin(conn) == :ok do
+      include_secrets = (conn.body_params || %{})["include_secrets"] in [true, "true"]
+      backup = Poison.encode!(OpenPlaatoKeg.Backup.export(include_secrets: include_secrets))
+      date = Date.utc_today() |> Date.to_iso8601()
+
+      conn
+      |> put_resp_content_type("application/json")
+      |> put_resp_header("content-disposition", ~s(attachment; filename="open-plaato-keg-backup-#{date}.json"))
+      |> send_resp(200, backup)
+    else
+      json_response(conn, 403, %{error: "cross_site_request"})
+    end
+  end
+
+  # multipart: "file" (the backup), "mode" = "preview" (default) or "apply"
+  post "api/backup/import" do
+    apply? = (conn.body_params || %{})["mode"] == "apply"
+
+    with :ok <- require_same_origin(conn),
+         %{"file" => %Plug.Upload{path: path}} <- conn.body_params,
+         {:ok, json} <- File.read(path),
+         {:ok, summary} <- OpenPlaatoKeg.Backup.import(json, apply: apply?) do
+      json_response(conn, 200, Map.put(summary, :applied, apply?))
+    else
+      {:error, :cross_site} -> json_response(conn, 403, %{error: "cross_site_request"})
+      {:error, reason} when is_binary(reason) -> json_response(conn, 400, %{error: reason})
+      _ -> json_response(conn, 400, %{error: "no_file"})
+    end
+  end
+
+  # ============================================
+  # QR code sign (/qr.html)
+  # ============================================
+
+  # QR code (SVG) for a web address — only http(s) URLs, so the endpoint can't
+  # be used to render arbitrary content.
+  get "api/qr.svg" do
+    text = to_string(conn.query_params["text"] || "")
+
+    if text =~ ~r{\Ahttps?://[^\s<>"]+\z} and byte_size(text) <= 300 do
+      svg = text |> EQRCode.encode() |> EQRCode.svg(viewbox: true)
+
+      conn
+      |> put_resp_header("x-content-type-options", "nosniff")
+      |> put_resp_header("cache-control", "no-cache")
+      |> put_resp_content_type("image/svg+xml", nil)
+      |> send_resp(200, svg)
+    else
+      json_response(conn, 400, %{error: "invalid_url"})
+    end
+  end
+
+  # The server's addresses on the local network (IPv4, no loopback), so a QR
+  # code made from a page opened as http://localhost still works for phones.
+  get "api/server/addresses" do
+    port = OpenPlaatoKeg.http_listener_config()[:port]
+
+    addresses =
+      case :inet.getifaddrs() do
+        {:ok, interfaces} ->
+          for {_name, opts} <- interfaces,
+              {:addr, {a, b, c, d} = ip} <- opts,
+              ip != {127, 0, 0, 1},
+              uniq: true,
+              do: "http://#{a}.#{b}.#{c}.#{d}:#{port}"
+
+        _ ->
+          []
+      end
+
+    json_response(conn, 200, %{addresses: addresses})
+  end
+
   # Custom logo shown left of the tap list title instead of the beer glass.
   # The file content must be a PNG/JPEG/WebP/GIF image (checked by its magic
   # bytes, not the browser's content type); SVG is refused because it can
