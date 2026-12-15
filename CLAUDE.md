@@ -83,6 +83,16 @@ Raw TCP bytes from Plaato Keg hardware go through a three-stage decoding pipelin
 
 All runtime config is in `config/runtime.exs` via environment variables. The `ConfigTools` module (`config_tools.ex`) provides typed env var parsing (`:boolean`, `:integer`, `:string`, `:key_value_csv`). See README for the full environment variable reference.
 
+## Operations (this fork)
+
+- **Remotes:** `origin` is the user's fork, `upstream` is DarkJaeger/open-plaato-keg (a quiet one-person project). The fork is the primary line; check upstream occasionally and cherry-pick useful PRs with `git cherry-pick -x` to keep the author.
+- **Develop in a separate worktree**, never in the folder the server runs from. A dev server needs other ports and its own `DATABASE_FILE_PATH` (two servers on one set of DETS files corrupt them); copy the real data to try things, and delete the copy afterwards.
+- **Tests:** `MIX_ENV=test mix test`. Also run `mix hex.audit` after dependency changes; it must report no advisories. The build has no compiler warnings, keep it that way.
+- **Deploy** to the macOS (launchd) server: `local/deploy-mac.sh [branch]`. It snapshots the setup through the API, backs up the database, updates, compiles, restarts and checks that the kegs reconnect and the setup is unchanged (exit 2 = setup differs). HTML/JS-only changes need no restart because static files are served from `priv`.
+- **Release:** `local/release.sh [--close 5,8] [vYYYY.M.N]` from a clean `master`: tests, next date-based (CalVer) tag, push, waits for the GitHub Actions build (Docker image `:latest` + GitHub release), closes the listed issues. Only `v20*` tags count; upstream's `v0.1.x` tags are ignored. Then deploy.
+- **Docker image:** `ghcr.io/<owner>/open-plaato-keg`, `:latest` = latest release, `:edge` = `master`. The Release workflow (`release.yaml`) is disabled on the fork.
+- **Conventions for new code:** escape anything inserted into HTML (`escapeHtml`, `textContent`); state-changing endpoints require the `X-Requested-With` header (`require_same_origin/1`); validate and cap inputs from files and requests; secrets (tokens, API keys) live in `app_config.json` (mode 0600) and are never returned by `GET /api/config`; keep test data free of anyone's real recipes or names.
+
 ## Testing
 
 Tests use `--no-start` (the application is not started during tests). Journey tests in `test/journeys/` cover end-to-end scenarios. The `assert_value` library is available for snapshot-style assertions.
