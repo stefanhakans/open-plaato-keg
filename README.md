@@ -52,7 +52,7 @@ Step-by-step guides in [`docs/`](docs/):
 - [Connecting a Plaato Keg](docs/keg-setup.md) — reset, setup link, Wi-Fi tips
 - [Moving to a new server](docs/moving-to-a-new-server.md) — take your taps, beverages and settings along
 - [Troubleshooting](docs/troubleshooting.md) — keg not connecting, offline, reconnecting, missing notifications
-- Plaato Airlock: [setup guide](<User Guides/PLAATO_Airlock_Setup_Guide.pdf>) and [Brewfather setup guide](<User Guides/PLAATO_AirLock_Brewfather_Setup_Guide.pdf>) (PDF)
+- Plaato Airlock: [setup guide](docs/airlock/PLAATO_Airlock_Setup_Guide.pdf) and [Brewfather setup guide](docs/airlock/PLAATO_AirLock_Brewfather_Setup_Guide.pdf) (PDF)
 
 ## Setup
 
