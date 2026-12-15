@@ -151,7 +151,13 @@
     }
 
     .tap-card.is-pouring {
-      box-shadow: inset 0 0 0 2px var(--green);
+      box-shadow: inset 0 0 0 2px var(--green), 0 0 0 0 rgba(34, 197, 94, 0.55);
+      animation: pour-glow 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pour-glow {
+      0%, 100% { box-shadow: inset 0 0 0 2px var(--green), 0 0 6px 0 rgba(34, 197, 94, 0.35); }
+      50%      { box-shadow: inset 0 0 0 3px var(--green), 0 0 26px 6px rgba(34, 197, 94, 0.55); }
     }
 
     /* Left color accent bar */
@@ -211,9 +217,12 @@
     }
 
     .pouring-badge {
-      font-size: 0.75rem;
+      font-size: 0.8rem;
       font-weight: bold;
-      color: var(--green);
+      color: #052e16;
+      background: var(--green);
+      border-radius: 999px;
+      padding: 0.15rem 0.7rem;
       letter-spacing: 0.08em;
       animation: pulse-text 1.2s ease-in-out infinite;
     }
@@ -495,7 +504,8 @@
     function buildCard(tap, keg) {
       const color     = tap.color || '#c9a849';
       const pct       = keg ? Math.max(0, Math.min(100, parseFloat(keg.percent_of_beer_left || 0))) : null;
-      const isPouring = keg && (keg.is_pouring === true || keg.is_pouring === '1' || keg.is_pouring === 1);
+      // The keg reports is_pouring "255" while pouring and "0" otherwise.
+      const isPouring = !!keg && !['', '0', 0, false, null, undefined].includes(keg.is_pouring);
       const tempRaw   = keg ? (keg.keg_temperature ?? keg.keg_temperature_c ?? null) : null;
       const tempStr   = tempRaw != null ? `🌡️ ${parseFloat(tempRaw).toFixed(1)}` : '';
       const amount    = keg?.amount_left ?? null;
