@@ -17,6 +17,36 @@ Supports:
 - **Android companion app** — native app for monitoring kegs and airlocks from your phone ([open-plaato-keg-android](https://github.com/DarkJaeger/open-plaato-keg-android))
 - **iOS companion app** — SwiftUI app for iPhone and iPad ([open-plaato-keg-ios](https://github.com/DarkJaeger/open-plaato-keg-ios))
 
+## What this fork adds
+
+This is a fork of [DarkJaeger/open-plaato-keg](https://github.com/DarkJaeger/open-plaato-keg), which itself builds on [sklopivo/open-plaato-keg](https://github.com/sklopivo/open-plaato-keg). Everything upstream does still works here. On top of that, this fork adds:
+
+**Tap list and display**
+- Optional **tap names**, and your own **tap room name and logo** in the header
+- A redrawn 3D **keg** in the beer's colour, a glow and "now pouring" marker while a keg is pouring, and litres shown as `L`
+- **Kiosk mode** for a wall display, and a **QR code sign** that sends guests to the tap list
+
+**Beverage library**
+- **BeerXML** import, and **Grainfather** recipe and brew session import (upstream has Brewfather import)
+
+**Keeping an eye on the kegs**
+- **Notifications** in the web app: last pour (volume), keg offline, and a new version available
+- Offline badges on the keg cards
+- **Wi-Fi signal** badge, signal history and a connection count, to spot a weak link
+- Unit and keg mode survive a reconnect or power cut (builds on upstream's settings-restore work)
+
+**Running the server**
+- **Backup export and import** of taps, beverages, images, kegs and settings, for moving servers
+- A **System page** for server-wide settings
+- **Update notification and an Update now button** for Docker installs (through the maintained [Watchtower](https://github.com/nicholas-fedor/watchtower) fork), with a backup saved first. Nothing updates by itself
+- Docker images for **amd64 and arm64** (Raspberry Pi), a ready-made [Raspberry Pi compose file](docker-compose.pi.yaml), date-based releases with release notes that list the issues they fix, and deploy and release scripts
+- Step-by-step [guides](#guides)
+
+**Reliability and security**
+- Keg and airlock values are escaped before they reach a page; imports are checked against forged requests and hostile files; keg settings are validated; partial network frames from a keg no longer crash the decoder
+- Dependencies are kept free of published advisories, with Dependabot watching them
+- Fixes found along the way: pours are detected on the tap list again, temperature limits are no longer mixed up with the keg's settings, and the double degree sign is gone
+
 ## Why this exists?
 
 Plaato has decided to stop manufacturing its homebrewing equipment (Airlock, Keg, and Valve). Additionally, the company will shut down the cloud backend that provides data storage and enables the Plaato app to function ([announcement](https://plaato.io/plaato-for-homebrewers/?srsltid=AfmBOop1NiIPtQioYXJ0XWwf53s8FH0wi4M0VTfMo7vrXYixXQ1ITaOk)). This means the app will **cease to work after November 2025**, effectively ending the usability of the devices as they are currently designed.
