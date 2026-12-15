@@ -21,6 +21,14 @@
 
   let statusById = new Map();
 
+  // 12/24-hour clock from System → General, like the Tap List clock. Until it
+  // has loaded (or if it can't), the browser's own format is used.
+  let hour12;
+  fetch('/api/config/time-format')
+    .then(r => r.json())
+    .then(d => { hour12 = (d.time_format || '12h') !== '24h'; apply(); })
+    .catch(() => {});
+
   function isOffline(status) {
     if (!status || status.connected) return false;
     const seen = status.last_seen ? Date.parse(status.last_seen) : NaN;
@@ -30,7 +38,7 @@
   function lastSeenText(status) {
     const seen = status.last_seen ? new Date(status.last_seen) : null;
     if (!seen || isNaN(seen)) return 'Offline';
-    const time = seen.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const time = seen.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12 });
     const sameDay = seen.toDateString() === new Date().toDateString();
     const when = sameDay ? time : `${seen.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${time}`;
     return `Offline · last seen ${when}`;

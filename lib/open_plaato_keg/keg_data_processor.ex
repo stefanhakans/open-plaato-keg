@@ -161,6 +161,8 @@ defmodule OpenPlaatoKeg.KegDataProcessor do
     end
   end
 
+  @logged_keg_fields [:amount_left, :keg_temperature, :percent_of_beer_left, :is_pouring, :wifi_signal_strength]
+
   defp process_keg(data, state) do
     id = state[:id]
     confirmed_keg? = state[:device_type] == :keg
@@ -203,16 +205,13 @@ defmodule OpenPlaatoKeg.KegDataProcessor do
     ])
 
     if confirmed_keg? and id != nil do
+      # The keg sends each value in a packet of its own when it changes, so the
+      # (once a minute) history entry holds the latest known values, not only
+      # those of the packet that happens to trigger it.
+      keg = KegData.get(id)
+
       log_data =
-        %{
-          "amount_left" => Keyword.get(data, :amount_left),
-          "keg_temperature" => Keyword.get(data, :keg_temperature),
-          "percent_of_beer_left" => Keyword.get(data, :percent_of_beer_left),
-          "is_pouring" => Keyword.get(data, :is_pouring),
-          "wifi_signal_strength" => Keyword.get(data, :wifi_signal_strength)
-        }
-        |> Enum.reject(fn {_, v} -> v == nil end)
-        |> Map.new()
+        for key <- @logged_keg_fields, not is_nil(keg[key]), into: %{}, do: {Atom.to_string(key), keg[key]}
 
       DataLog.log(:keg, id, log_data)
     end
