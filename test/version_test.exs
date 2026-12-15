@@ -19,11 +19,11 @@ defmodule OpenPlaatoKeg.VersionTest do
 
   describe "normalize_url/1" do
     test "turns git remotes into https repository links" do
-      assert Version.normalize_url("git@github.com:stefanhakans/open-plaato-keg.git") ==
-               "https://github.com/stefanhakans/open-plaato-keg"
+      assert Version.normalize_url("git@github.com:some-owner/some-repo.git") ==
+               "https://github.com/some-owner/some-repo"
 
-      assert Version.normalize_url("https://github.com/stefanhakans/open-plaato-keg.git\n") ==
-               "https://github.com/stefanhakans/open-plaato-keg"
+      assert Version.normalize_url("https://github.com/some-owner/some-repo.git\n") ==
+               "https://github.com/some-owner/some-repo"
     end
 
     test "rejects anything that isn't a plain https link" do
