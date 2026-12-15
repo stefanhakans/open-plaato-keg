@@ -17,11 +17,21 @@ You need: a Raspberry Pi with a power supply and a microSD card (16 GB or more),
 
 ## 2. Log in
 
-Find the Pi's address in your router's list of devices, then from your computer:
+On your computer, open a terminal (Terminal on a Mac, PowerShell on Windows) and use the hostname you chose in step 1:
 
 ```
-ssh <username>@<the Pi's address>
+ssh <username>@<hostname>.local
 ```
+
+For example `ssh brewer@keg-server.local`. Answer `yes` to the question about the host's fingerprint, then give the password (or your key logs you in).
+
+If `<hostname>.local` isn't found, use the Pi's numeric address instead (for example `192.168.1.57`). You can find it:
+
+- in your **router's app or web page**, in the list of connected devices: the Pi shows up under its hostname;
+- or by running `ping <hostname>.local`, which prints the address;
+- or, with a screen and keyboard connected to the Pi, by running `hostname -I`.
+
+If it doesn't show up at all after five minutes, check the Wi-Fi name and password you gave Imager (see [Troubleshooting](troubleshooting.md)), or try a network cable.
 
 **Reserve that address for the Pi in your router** (often called "address reservation" or "static DHCP"). The kegs are told the server's address, so it must not change.
 
