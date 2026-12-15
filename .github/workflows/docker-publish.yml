@@ -13,6 +13,12 @@ permissions:
   contents: read
   packages: write
 
+# One build per branch at a time; a newer push cancels an older build, so an
+# older image can never finish last and overwrite :latest.
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   IMAGE_NAME: open-plaato-keg
 
