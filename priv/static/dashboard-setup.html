@@ -245,6 +245,37 @@
                 </div>
               </div>
 
+              <!-- Tap List Header -->
+              <div class="card section-card">
+                <div class="card-header">
+                  <p class="card-header-title">Tap List Header</p>
+                </div>
+                <div class="card-content">
+                  <div class="field">
+                    <label class="label">Tap Room Name</label>
+                    <div class="control">
+                      <input type="text" class="input" id="taplistTitle" maxlength="40" placeholder="TAP ROOM">
+                    </div>
+                    <p class="help">Leave empty for "TAP ROOM".</p>
+                  </div>
+
+                  <div class="field">
+                    <label class="label">Logo</label>
+                    <div id="currentLogoWrap" style="display:none; margin-bottom: 0.75rem;">
+                      <img id="currentLogoThumb" alt="Current logo" style="max-height: 4rem; max-width: 12rem; object-fit: contain;">
+                    </div>
+                    <div class="control" style="display:flex; gap: 0.5rem; flex-wrap: wrap;">
+                      <label class="button">
+                        Upload Logo
+                        <input type="file" id="logoInput" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;">
+                      </label>
+                      <button id="removeLogoBtn" class="button is-danger is-light" style="display:none;">Remove</button>
+                    </div>
+                    <p class="help">PNG (transparent works best), JPG, WebP or GIF, max 2 MB. Replaces the beer glass.</p>
+                  </div>
+                </div>
+              </div>
+
               <!-- Home Page -->
               <div class="card section-card">
                 <div class="card-header">
@@ -530,6 +561,45 @@
         document.getElementById('opacityWrap').style.display = 'none';
       }
 
+      // ── Tap list logo upload ─────────────────────────────
+      // The server requires this header on logo changes, so other web pages
+      // can't change the logo behind your back.
+      const sameOriginHeader = { 'X-Requested-With': 'open-plaato-keg' };
+      const logoErrors = {
+        file_too_large: 'The logo is too large (max 2 MB).',
+        unsupported_image: 'Use a PNG, JPG, WebP or GIF image.',
+      };
+
+      document.getElementById('logoInput').addEventListener('change', async function() {
+        if (!this.files[0]) return;
+        const fd = new FormData();
+        fd.append('image', this.files[0]);
+        try {
+          const res = await fetch('/api/uploads/logo', { method: 'POST', headers: sameOriginHeader, body: fd });
+          if (res.ok) {
+            showLogoPreview();
+          } else {
+            const j = await res.json().catch(() => ({}));
+            alert('Upload failed: ' + (logoErrors[j.error] || j.error || res.status));
+          }
+        } catch (e) {
+          alert('Upload error: ' + e.message);
+        }
+        this.value = '';
+      });
+
+      document.getElementById('removeLogoBtn').addEventListener('click', async () => {
+        await fetch('/api/uploads/logo', { method: 'DELETE', headers: sameOriginHeader });
+        document.getElementById('currentLogoWrap').style.display = 'none';
+        document.getElementById('removeLogoBtn').style.display = 'none';
+      });
+
+      function showLogoPreview() {
+        document.getElementById('currentLogoThumb').src = '/uploads/logo?' + Date.now();
+        document.getElementById('currentLogoWrap').style.display = '';
+        document.getElementById('removeLogoBtn').style.display = '';
+      }
+
       // ── Reset buttons ────────────────────────────────────
       document.getElementById('resetColorsBtn').addEventListener('click', () => {
         document.getElementById('accentColor').value = DEFAULTS.accent_color;
@@ -563,7 +633,8 @@
           taplist_title_font: document.getElementById('taplistTitleFont').value,
           taplist_body_font: document.getElementById('taplistBodyFont').value,
           bg_image:     hasBgImage,
-          bg_opacity:   parseInt(opacitySlider.value)
+          bg_opacity:   parseInt(opacitySlider.value),
+          taplist_title: document.getElementById('taplistTitle').value.trim()
         };
       }
 
@@ -656,6 +727,15 @@
             hasBgImage = true;
             showBgPreview();
           }
+          if (t.taplist_title != null) {
+            document.getElementById('taplistTitle').value = t.taplist_title;
+          }
+        } catch (_) {}
+
+        // Show the current logo, if one is uploaded
+        try {
+          const r = await fetch('/uploads/logo', { cache: 'no-store' });
+          if (r.ok) showLogoPreview();
         } catch (_) {}
 
         // Check if background image actually exists on server

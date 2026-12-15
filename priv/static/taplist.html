@@ -57,6 +57,7 @@
 
     .header-brand { display: flex; align-items: center; gap: 0.75rem; }
     .header-icon  { font-size: 1.6rem; }
+    .header-logo  { height: 2.6rem; width: auto; max-width: 9rem; object-fit: contain; display: block; }
 
     .header-title {
       font-family: var(--taplist-title-font, var(--font-serif));
@@ -322,9 +323,9 @@
 
   <header class="taplist-header">
     <div class="header-brand">
-      <span class="header-icon">🍺</span>
+      <span class="header-icon" id="headerIcon">🍺</span>
       <div>
-        <div class="header-title">TAP ROOM</div>
+        <div class="header-title" id="headerTitle">TAP ROOM</div>
         <div class="header-subtitle">Open Plaato <span id="appVersion" style="opacity:0.45;"></span></div>
       </div>
     </div>
@@ -361,6 +362,27 @@
   </main>
 
   <script>
+    // Custom tap room name and logo (Dashboard Setup → Tap List Header).
+    // Defaults stay ("TAP ROOM" and the beer glass) when nothing is set.
+    (async function applyBranding() {
+      try {
+        const theme = await fetch('/api/config/theme').then(r => r.json());
+        const title = (theme.taplist_title || '').trim();
+        if (title) {
+          document.getElementById('headerTitle').textContent = title;
+          document.title = title;
+        }
+      } catch (_) {}
+
+      const logo = new Image();
+      logo.onload = () => {
+        logo.className = 'header-logo';
+        logo.alt = '';
+        document.getElementById('headerIcon').replaceWith(logo);
+      };
+      logo.src = '/uploads/logo';
+    })();
+
     // ── Version ────────────────────────────────────
     fetch('/api/alive').then(r => r.json()).then(d => {
       if (d.version) document.getElementById('appVersion').textContent = 'v' + d.version;

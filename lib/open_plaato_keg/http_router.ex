@@ -1279,8 +1279,10 @@ defmodule OpenPlaatoKeg.HttpRouter do
         "taplist_title_font",
         "taplist_body_font",
         "bg_image",
-        "bg_opacity"
+        "bg_opacity",
+        "taplist_title"
       ])
+      |> normalize_taplist_title()
 
     OpenPlaatoKeg.AppConfig.put(:theme, theme)
     json_response(conn, 200, %{status: "ok", theme: theme})
@@ -1324,6 +1326,46 @@ defmodule OpenPlaatoKeg.HttpRouter do
     path = Path.join(OpenPlaatoKeg.tap_handle_dir(), "background")
     File.rm(path)
     json_response(conn, 200, %{status: "ok"})
+  end
+
+  # Custom logo shown left of the tap list title instead of the beer glass.
+  # The file content must be a PNG/JPEG/WebP/GIF image (checked by its magic
+  # bytes, not the browser's content type); SVG is refused because it can
+  # carry script.
+
+  get "uploads/logo" do
+    with {:ok, content} <- File.read(logo_path()),
+         type when type != "application/octet-stream" <- detect_bg_image_type(content) do
+      conn
+      |> put_resp_header("x-content-type-options", "nosniff")
+      |> put_resp_header("cache-control", "no-cache")
+      |> put_resp_content_type(type, nil)
+      |> send_resp(200, content)
+    else
+      _ -> json_response(conn, 404, %{error: "no_logo"})
+    end
+  end
+
+  post "api/uploads/logo" do
+    with :ok <- require_same_origin(conn),
+         {:ok, path} <- uploaded_file(conn.params["image"]),
+         {:ok, content} <- read_logo_upload(path) do
+      File.mkdir_p!(OpenPlaatoKeg.tap_handle_dir())
+      File.write!(logo_path(), content)
+      json_response(conn, 200, %{status: "ok", url: "/uploads/logo"})
+    else
+      {:error, :cross_site} -> json_response(conn, 403, %{error: "cross_site_request"})
+      {:error, reason} -> json_response(conn, 400, %{error: reason})
+    end
+  end
+
+  delete "api/uploads/logo" do
+    if require_same_origin(conn) == :ok do
+      File.rm(logo_path())
+      json_response(conn, 200, %{status: "ok"})
+    else
+      json_response(conn, 403, %{error: "cross_site_request"})
+    end
   end
 
   # ============================================
@@ -1814,6 +1856,32 @@ defmodule OpenPlaatoKeg.HttpRouter do
   end
 
   defp build_theme_css(_), do: ""
+
+  @logo_max_bytes 2_000_000
+
+  defp logo_path, do: Path.join(OpenPlaatoKeg.tap_handle_dir(), "logo")
+
+  defp uploaded_file(%Plug.Upload{path: path}), do: {:ok, path}
+  defp uploaded_file(_), do: {:error, "no_file"}
+
+  defp read_logo_upload(path) do
+    with {:ok, %File.Stat{size: size}} <- File.stat(path),
+         true <- size <= @logo_max_bytes || {:error, "file_too_large"},
+         {:ok, content} <- File.read(path),
+         true <- detect_bg_image_type(content) != "application/octet-stream" || {:error, "unsupported_image"} do
+      {:ok, content}
+    else
+      {:error, reason} when is_binary(reason) -> {:error, reason}
+      _ -> {:error, "unreadable_file"}
+    end
+  end
+
+  # Custom tap list title: trimmed and capped; empty means the default "TAP ROOM".
+  defp normalize_taplist_title(%{"taplist_title" => title} = theme) when is_binary(title) do
+    Map.put(theme, "taplist_title", title |> String.trim() |> String.slice(0, 40))
+  end
+
+  defp normalize_taplist_title(theme), do: Map.delete(theme, "taplist_title")
 
   defp detect_bg_image_type(<<0xFF, 0xD8, _::binary>>), do: "image/jpeg"
   defp detect_bg_image_type(<<0x89, 0x50, 0x4E, 0x47, _::binary>>), do: "image/png"

@@ -263,6 +263,10 @@ Configure your tap list:
 - Load beer details from the beverage library
 - Upload and assign tap handle images
 
+#### `/dashboard-setup.html` — Dashboard Setup
+
+Customize the look of all pages: colors, fonts, background image, home page and time format. Under **Tap List Header** you can replace the "TAP ROOM" title with your own name and the beer glass with your own logo (PNG, JPG, WebP or GIF, max 2 MB).
+
 #### `/setup.html` — Keg Setup
 
 Configure and control connected kegs:
@@ -571,6 +575,23 @@ Send commands to a connected keg:
 #### `GET /uploads/tap-handles/:filename`
 
 * **Description:** Serves uploaded tap handle images.
+
+### Tap List Header API
+
+The tap room name is part of the theme: `POST /api/config/theme` accepts `taplist_title` (trimmed, max 40 characters; empty means "TAP ROOM").
+
+#### `GET /uploads/logo`
+
+* **Description:** Serves the custom logo (404 when none is set).
+
+#### `POST /api/uploads/logo`
+
+* **Description:** Upload the logo as `multipart/form-data` in a field named `image`, with an `X-Requested-With` header (see the Grainfather Import API). The file must really be a PNG, JPEG, WebP or GIF image (checked by its content; SVG is refused) and at most 2 MB.
+* **Errors:** `400 no_file | file_too_large | unsupported_image`, `403 cross_site_request`
+
+#### `DELETE /api/uploads/logo`
+
+* **Description:** Remove the logo (requires `X-Requested-With`). The tap list shows the beer glass again.
 
 ### Beverage Library API
 
