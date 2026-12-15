@@ -713,7 +713,7 @@ Both require an `X-Requested-With` header.
 
 #### `GET /api/server/addresses`
 
-* **Response:** `{ "addresses": ["http://192.168.68.114:8085"] }` — the server's IPv4 network addresses (no loopback).
+* **Response:** `{ "addresses": ["http://192.168.1.50:8085"] }` — the server's IPv4 network addresses (no loopback).
 
 ### Tap List Header API
 

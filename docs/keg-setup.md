@@ -2,13 +2,13 @@
 
 A Plaato Keg connects to the server over your Wi-Fi. You tell it, once, which Wi-Fi to join and where the server is.
 
-You need: the server running and its address (for example `192.168.68.114`, the computer or Raspberry Pi running Open Plaato Keg), your Wi-Fi name and password, and a phone.
+You need: the server running and its address (for example `192.168.1.50`, the computer or Raspberry Pi running Open Plaato Keg), your Wi-Fi name and password, and a phone.
 
 ## Before you start
 
 - The keg only works on **2.4 GHz** Wi-Fi. If your router has separate 2.4 GHz and 5 GHz names, use the 2.4 GHz one. If both bands share one name, that is normally fine.
 - Give the server a **fixed address** (an address reservation in your router). The keg remembers the address you give it; if the server's address changes, the keg can no longer find it.
-- Choose a **token** for the keg: 32 characters, only `0-9` and `a-f`. It identifies the keg, so each keg needs its own. You can make one with `openssl rand -hex 16`.
+- Choose a **token** for the keg: 32 characters, only `0-9` and `a-f`. It identifies the keg, so each keg needs its own. You can make one with `openssl rand -hex 16` (Mac and Linux) or `[guid]::NewGuid().ToString('N')` (Windows PowerShell), or paste a UUID from any generator and remove the dashes.
 
 ## 1. Put the keg in setup mode
 

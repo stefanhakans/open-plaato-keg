@@ -17,7 +17,7 @@ You need: a Raspberry Pi with a power supply and a microSD card (16 GB or more),
 
 ## 2. Log in
 
-On your computer, open a terminal (Terminal on a Mac, PowerShell on Windows) and use the hostname you chose in step 1:
+On your computer, open a terminal (Terminal on a Mac or Linux, PowerShell or Windows Terminal on Windows 10/11; `ssh` is built in to all of them) and use the hostname you chose in step 1:
 
 ```
 ssh <username>@<hostname>.local
@@ -25,7 +25,7 @@ ssh <username>@<hostname>.local
 
 For example `ssh brewer@keg-server.local`. Answer `yes` to the question about the host's fingerprint, then give the password (or your key logs you in).
 
-If `<hostname>.local` isn't found, use the Pi's numeric address instead (for example `192.168.1.57`). You can find it:
+Names ending in `.local` work on a Mac, on Windows 10/11 and on most Linux systems (older Linux may need the `avahi-daemon` package). If `<hostname>.local` isn't found, use the Pi's numeric address instead (for example `192.168.1.57`). You can find it:
 
 - in your **router's app or web page**, in the list of connected devices: the Pi shows up under its hostname;
 - or by running `ping <hostname>.local`, which prints the address;

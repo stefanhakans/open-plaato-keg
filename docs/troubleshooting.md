@@ -7,7 +7,7 @@
 3. **Server address:** is it still the address you gave the keg? If the server's address changed, send the keg new settings. Reserve the server's address in your router so it stays put.
 4. **Port:** the keg's port must be `1234`, not 80.
 5. **Guest or IoT network:** the keg and the server must be able to reach each other.
-6. **Look at the server's log.** A connecting keg leaves a line like `Registering socket for keg <token>`. No such line means the keg never reached the server. On Docker: `docker logs -t --tail 100 open_plaato_keg`. Natively on a Mac: `~/Library/Logs/open-plaato-keg.log` if you used the launchd setup.
+6. **Look at the server's log.** A connecting keg leaves a line like `Registering socket for keg <token>`. No such line means the keg never reached the server. On Docker: `docker logs -t --tail 100 open_plaato_keg`. If you started the server yourself with `mix run`, the lines appear in that terminal. If a service manager runs it (systemd on Linux, launchd on a Mac, a Windows service), read its log: `journalctl -u <service name> -n 100` on Linux, the log file named in the launchd plist on a Mac.
 7. Unplug the keg for 10 seconds, plug it back in and wait a minute.
 8. Still nothing: reset it and send the settings again, using the link method.
 
