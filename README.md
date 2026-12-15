@@ -1,4 +1,11 @@
-<a href="https://www.buymeacoffee.com/LocutusOFB"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="41" width="174"></a>
+<p>
+  <a href="https://buymeacoffee.com/tinkernord"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy tinkernord a coffee" height="41" width="174"></a>
+  &nbsp;
+  <a href="https://www.buymeacoffee.com/LocutusOFB"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy LocutusOFB a coffee" height="41" width="174"></a>
+  <br>
+  <sub>Left: this fork (tinkernord). Right: the original project (LocutusOFB), which laid the groundwork.</sub>
+</p>
+
 ## What is Open Plaato Keg?
 
 Take control of your Plaato Keg and Plaato Airlock! This reverse-engineered solution bypasses the Plaato cloud, keeping your device data local and accessible even after the cloud service is discontinued.
