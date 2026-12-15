@@ -54,14 +54,14 @@ defmodule OpenPlaatoKeg.NotificationsTest do
 
   describe "settings" do
     test "every kind is off by default" do
-      assert {200, %{"last_pour" => false, "keg_offline" => false}} = call(:get, "/api/config/notifications")
+      assert {200, %{"last_pour" => false, "keg_offline" => false, "update_available" => true}} = call(:get, "/api/config/notifications")
     end
 
     test "can be turned on and off; unknown kinds and non-boolean values are ignored" do
       assert {200, %{"last_pour" => true}} =
                call(:post, "/api/config/notifications", %{"last_pour" => true, "evil" => true})
 
-      assert Notifications.settings() == %{"last_pour" => true, "keg_offline" => false}
+      assert Notifications.settings() == %{"last_pour" => true, "keg_offline" => false, "update_available" => true}
 
       assert {200, %{"last_pour" => true}} = call(:post, "/api/config/notifications", %{"last_pour" => "false"})
       assert {200, %{"last_pour" => false}} = call(:post, "/api/config/notifications", %{"last_pour" => false})
@@ -70,7 +70,7 @@ defmodule OpenPlaatoKeg.NotificationsTest do
     test "changes without the same-origin header are refused" do
       assert {403, _} = call(:post, "/api/config/notifications", %{"last_pour" => true}, false)
       assert {403, _} = call(:post, "/api/notifications/test", %{}, false)
-      assert Notifications.settings() == %{"last_pour" => false, "keg_offline" => false}
+      assert Notifications.settings() == %{"last_pour" => false, "keg_offline" => false, "update_available" => true}
       refute_received {:broadcast, _}
     end
   end

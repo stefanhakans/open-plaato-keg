@@ -300,8 +300,7 @@ Notifications appear as a pop-up on the Tap List and Kegs pages while they're op
 
 **Backup** — export the whole setup to a JSON file and import it on another server: taps, beverages, tap handle images, logo and background, keg names and beer details (`my_*`) and settings-restore choices, airlock settings, theme, home page, time format and notifications. API keys and login tokens only when you tick the box (no passwords are ever stored). Measured history isn't included. Import shows a preview first, checks everything in the file (known fields only, safe file names, real images up to 5 MB) and merges: items in the backup are added or replace their namesakes, nothing else is deleted.
 
-- **Server Update** — the Watchtower settings and an update button (Docker installs). The old `/server-update.html` address redirects here.
-- **Server** — the version (linked to its release or commit) and the repository.
+- **Server Update** — the running version (linked to its release or commit), the repository, whether a newer release exists, an **Update now** button and the Watchtower connection (Docker installs). The old `/server-update.html` address redirects here.
 
 **Wi-Fi** — the Kegs page shows each keg's signal (amber below 50 %, red below 30 %), the History chart has a "Wi-Fi signal %" series, and Scale Setup shows how often the keg connected in the last 24 hours (more than a few suggests an unstable link).
 
@@ -636,6 +635,13 @@ Notifications reach the pages over the WebSocket (`/ws`) as `{ "type": "notifica
 
 * **Description:** Connection status of every keg, for the offline badges.
 * **Response:** `[{ "id": "...", "connected": true, "last_seen": "2026-12-15T19:28:17Z", "wifi_signal_strength": "76", "connections_24h": 2 }]` — `last_seen` is when the keg last sent anything (heartbeats included), recorded at most every 15 seconds; `connections_24h` counts its (re)connections in the last 24 hours.
+
+### Update API
+
+* `GET /api/update/status` — `{ "current": "2026.12.3", "latest": "2026.12.4", "available": true, "release_url": "...", "checked_at": "...", "error": null, "check_enabled": true, "can_update": true, "notify": true }`
+* `POST /api/update/check` — ask GitHub now; returns the same status. Requires `X-Requested-With`.
+* `POST /api/update/settings` — `{ "check": false }` switches the daily check off. Requires `X-Requested-With`.
+* `POST /api/system/update` — saves a backup (`backups/pre-update-<time>-<version>.json`), then asks Watchtower to update and restart. Requires `X-Requested-With`. Returns `{ "status": "ok", "backup": "..." }`, or `400 not_configured`, `502 backup_failed | watchtower_unreachable | watchtower_rejected`, `403 cross_site_request`. The Watchtower address and token come from `GET/POST /api/config/watchtower` (the token is never returned) or the `WATCHTOWER_URL` and `WATCHTOWER_TOKEN` environment variables.
 
 ### Backup API
 

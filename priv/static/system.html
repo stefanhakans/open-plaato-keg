@@ -11,7 +11,7 @@
     /* The site stylesheet centers card content and shrinks fields to fit; settings
        cards read better left-aligned at full width. */
     .section-card .card-content { align-items: stretch; justify-content: flex-start; min-height: 0; }
-    .system-links a { color: #fbbf24; }
+    .section-card a:not(.button) { color: #fbbf24; }
   </style>
 </head>
 <body>
@@ -49,7 +49,7 @@
     <section class="section">
       <div class="container">
         <h1 class="title is-2">System</h1>
-        <p class="subtitle">Settings for the whole server: general options, notifications, backup, updates and version.</p>
+        <p class="subtitle">Settings for the whole server: general options, notifications, backup and updates.</p>
 
         <!-- General -->
         <div class="card section-card">
@@ -142,6 +142,12 @@
                       <strong>Keg offline</strong> — when a keg has sent nothing for 5 minutes, and when it's back
                     </label>
                   </div>
+                  <div class="field">
+                    <label class="checkbox">
+                      <input type="checkbox" id="notifyUpdate">
+                      <strong>New version</strong> — a pop-up once when a newer release is available
+                    </label>
+                  </div>
                   <p class="help" style="margin: -0.5rem 0 1rem;">Saved straight away. Shown as a pop-up on the Tap List and Kegs pages while they're open. Offline kegs are always marked on their cards.</p>
 
                   <div class="field">
@@ -160,41 +166,53 @@
                   <p class="card-header-title">Server Update</p>
                 </div>
                 <div class="card-content">
-                  <p style="margin-bottom:0.75rem;">Trigger a Watchtower container update. Requires Watchtower running with its HTTP API enabled (Docker installs).</p>
+                  <p>Running version: <a id="updCurrent" target="_blank" rel="noopener"><strong>…</strong></a></p>
+                  <p>Latest release: <strong id="updLatest">…</strong> <a id="updNotes" target="_blank" rel="noopener" style="display:none;">release notes</a></p>
+                  <p>Source: <a id="serverSource" target="_blank" rel="noopener">…</a></p>
+                  <p class="help" id="updState" style="margin: 0.5rem 0 1rem;"></p>
+
+                  <div class="field" style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                    <button class="button is-info" id="updCheckBtn">Check now</button>
+                    <button class="button is-primary" id="updUpdateBtn" style="display:none;">Update now</button>
+                  </div>
+                  <p class="help" id="updHint" style="margin-bottom: 1rem;"></p>
+
                   <div class="field">
-                    <label class="label">Watchtower URL</label>
-                    <div class="control">
-                      <input class="input" type="text" id="watchtowerUrl" placeholder="http://watchtower:8080" />
-                    </div>
-                    <p class="help">The base URL of your Watchtower instance, such as <code>http://watchtower:8080</code> or your server IP.</p>
+                    <label class="checkbox">
+                      <input type="checkbox" id="updCheckDaily">
+                      Check for a new release once a day (asks GitHub; nothing else is sent)
+                    </label>
                   </div>
-                  <div class="field">
-                    <label class="label">API Token</label>
-                    <div class="control">
-                      <input class="input" type="password" id="watchtowerToken" placeholder="Required when using WATCHTOWER_HTTP_API_TOKEN" />
+
+                  <details>
+                    <summary style="cursor:pointer;">Updater connection (Watchtower)</summary>
+                    <div style="margin-top: 0.75rem;">
+                      <p class="help" style="margin-bottom: 0.75rem;">Update now asks Watchtower to pull the newest image and restart this server. With the Raspberry Pi docker-compose file this is already set up; otherwise enter the address of your Watchtower (the maintained fork, <code>nickfedor/watchtower</code>, or the original).</p>
+                      <div class="field">
+                        <label class="label">Watchtower URL</label>
+                        <div class="control">
+                          <input class="input" type="text" id="watchtowerUrl" placeholder="http://watchtower:8080" />
+                        </div>
+                      </div>
+                      <div class="field">
+                        <label class="label">API Token</label>
+                        <div class="control">
+                          <input class="input" type="password" id="watchtowerToken" placeholder="The token Watchtower was started with" />
+                        </div>
+                        <p class="help" id="watchtowerTokenHelp"></p>
+                      </div>
+                      <div class="field">
+                        <button class="button is-info" onclick="saveWatchtowerConfig()">Save</button>
+                      </div>
                     </div>
-                    <p class="help">Use the same token configured in <code>WATCHTOWER_HTTP_API_TOKEN</code>.</p>
-                  </div>
-                  <div class="field is-grouped">
-                    <div class="control">
-                      <button class="button is-info" onclick="saveWatchtowerConfig()">Save</button>
-                    </div>
-                    <div class="control">
-                      <button class="button is-warning" id="triggerUpdateBtn" onclick="triggerUpdate()">Trigger Update</button>
-                    </div>
-                  </div>
-                  <p class="help" id="updateStatus"></p>
+                  </details>
                 </div>
               </div>
 
-              <!-- Server -->
-              <div class="card section-card">
-                <div class="card-header">
-                  <p class="card-header-title">Server</p>
-                </div>
-                <div class="card-content system-links">
-                  <p>Version: <a id="serverVersion" target="_blank" rel="noopener">…</a></p>
-                  <p>Source: <a id="serverSource" target="_blank" rel="noopener">…</a></p>
+              <div id="updateOverlay" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(2,6,23,0.88); align-items:center; justify-content:center; text-align:center; padding:2rem;">
+                <div>
+                  <p class="title is-4" id="overlayTitle">Updating…</p>
+                  <p id="overlayText">The server is being updated and restarts. This page reloads when it's back.</p>
                 </div>
               </div>
       </div>
@@ -332,6 +350,7 @@
       const notificationBoxes = {
         last_pour: document.getElementById('notifyLastPour'),
         keg_offline: document.getElementById('notifyKegOffline'),
+        update_available: document.getElementById('notifyUpdate'),
       };
 
       async function loadNotificationSettings() {
@@ -426,22 +445,109 @@
     document.querySelectorAll('input[name="timeFormat"]').forEach(r =>
       r.addEventListener('change', () => saveGeneral('/api/config/time-format', { time_format: r.value })));
 
-    // ── Server update (Watchtower) ───────────────────────
-    function showToast(message, type = 'info') {
-      const toast = document.getElementById('toast');
-      toast.textContent = message;
-      toast.className = `notification toast is-${type}`;
-      setTimeout(() => toast.classList.add('is-hidden'), 3000);
+    // ── Server update ────────────────────────────────────
+    let updateStatus = null;
+
+    function renderUpdate(st) {
+      updateStatus = st;
+      document.getElementById('updCurrent').firstElementChild.textContent = 'v' + st.current;
+      document.getElementById('updLatest').textContent = st.latest ? 'v' + st.latest : (st.checked_at ? 'unknown' : 'not checked yet');
+      const notes = document.getElementById('updNotes');
+      if (st.release_url) { notes.href = st.release_url; notes.style.display = ''; } else { notes.style.display = 'none'; }
+
+      const state = document.getElementById('updState');
+      const errors = { github_unreachable: "Couldn't reach GitHub.", no_release_found: 'No release found.', unknown_repository: 'This build does not know its GitHub repository.' };
+      if (st.error) { state.textContent = errors[st.error] || `Check failed (${st.error}).`; state.className = 'help has-text-warning'; }
+      else if (st.available) { state.textContent = `A newer release is available: v${st.latest}.`; state.className = 'help has-text-success'; }
+      else if (st.latest) { state.textContent = "You're up to date."; state.className = 'help'; }
+      else { state.textContent = ''; }
+
+      const btn = document.getElementById('updUpdateBtn');
+      btn.style.display = st.available && st.can_update ? '' : 'none';
+      document.getElementById('updHint').textContent = st.available && !st.can_update
+        ? 'No updater is connected, so update this server from the command line (see the README), or connect Watchtower below.'
+        : (st.available ? 'A backup of your setup is saved on the server first. Your kegs reconnect by themselves afterwards.' : '');
+      document.getElementById('updCheckDaily').checked = st.check_enabled !== false;
     }
 
+    async function loadUpdate() {
+      try { renderUpdate(await fetch('/api/update/status').then(r => r.json())); } catch (_) {}
+    }
+
+    document.getElementById('updCheckBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('updCheckBtn');
+      btn.classList.add('is-loading');
+      try {
+        const res = await fetch('/api/update/check', { method: 'POST', headers: sameOriginHeader });
+        if (!res.ok) throw new Error(res.status);
+        renderUpdate(await res.json());
+      } catch (e) {
+        showToast('Check failed: ' + e.message, 'danger');
+      } finally {
+        btn.classList.remove('is-loading');
+      }
+    });
+
+    document.getElementById('updCheckDaily').addEventListener('change', async function () {
+      const res = await fetch('/api/update/settings', {
+        method: 'POST',
+        headers: { ...sameOriginHeader, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ check: this.checked })
+      });
+      if (!res.ok) { this.checked = !this.checked; showToast('Could not save', 'danger'); }
+    });
+
+    const updateErrors = {
+      not_configured: 'No updater is connected. Enter the Watchtower address below first.',
+      backup_failed: 'The safety backup could not be saved, so nothing was changed.',
+      watchtower_unreachable: "Couldn't reach Watchtower. Is it running, and is the address right?",
+      watchtower_rejected: 'Watchtower refused the request. Check the token.',
+    };
+
+    document.getElementById('updUpdateBtn').addEventListener('click', async () => {
+      const target = updateStatus?.latest ? 'v' + updateStatus.latest : 'the newest version';
+      if (!confirm(`Update to ${target} now?\n\nA backup is saved first. The server restarts and this page reloads when it's back.`)) return;
+      const btn = document.getElementById('updUpdateBtn');
+      btn.classList.add('is-loading');
+      try {
+        const res = await fetch('/api/system/update', { method: 'POST', headers: sameOriginHeader });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(updateErrors[data.error] || data.error || res.status);
+        waitForRestart(updateStatus?.current);
+      } catch (e) {
+        showToast(e.message, 'danger');
+        btn.classList.remove('is-loading');
+      }
+    });
+
+    // The update restarts this server: wait for it to go away and come back,
+    // then reload. If it never goes away, nothing needed updating.
+    async function waitForRestart(oldVersion) {
+      const overlay = document.getElementById('updateOverlay');
+      overlay.style.display = 'flex';
+      const started = Date.now();
+      let wentDown = false;
+      while (Date.now() - started < 4 * 60 * 1000) {
+        await new Promise(r => setTimeout(r, 2000));
+        try {
+          const d = await fetch('/api/alive', { cache: 'no-store' }).then(r => r.json());
+          if (wentDown || (d.version && d.version !== oldVersion)) { location.reload(); return; }
+        } catch (_) {
+          wentDown = true;
+          document.getElementById('overlayText').textContent = 'The server is restarting…';
+        }
+      }
+      document.getElementById('overlayTitle').textContent = 'No restart seen';
+      document.getElementById('overlayText').textContent = 'The server did not restart, so it may already be on the newest version. Reload the page to check.';
+      setTimeout(() => { overlay.style.display = 'none'; document.getElementById('updUpdateBtn').classList.remove('is-loading'); }, 6000);
+    }
+
+    // ── Updater connection ───────────────────────────────
     async function loadWatchtowerConfig() {
       try {
-        const res = await fetch('/api/config/watchtower');
-        const data = await res.json();
+        const data = await fetch('/api/config/watchtower').then(r => r.json());
         document.getElementById('watchtowerUrl').value = data.url || '';
-        if (data.has_token) {
-          document.getElementById('watchtowerToken').placeholder = '(token saved — leave blank to keep)';
-        }
+        document.getElementById('watchtowerTokenHelp').textContent = data.has_token ? 'A token is saved. Leave this empty to keep it.' : '';
       } catch (_) {}
     }
 
@@ -451,53 +557,17 @@
       try {
         const res = await fetch('/api/config/watchtower', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url, token }),
+          headers: { ...sameOriginHeader, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, token })
         });
         const data = await res.json();
-        if (data.status === 'ok') {
-          showToast('Watchtower config saved', 'success');
-          document.getElementById('watchtowerToken').value = '';
-          if (data.has_token) {
-            document.getElementById('watchtowerToken').placeholder = '(token saved — leave blank to keep)';
-          }
-        } else {
-          showToast('Failed to save config', 'danger');
-        }
-      } catch (err) {
-        showToast(`Error: ${err.message}`, 'danger');
-      }
-    }
-
-    async function triggerUpdate() {
-      const btn = document.getElementById('triggerUpdateBtn');
-      const status = document.getElementById('updateStatus');
-      btn.classList.add('is-loading');
-      btn.disabled = true;
-      status.textContent = '';
-      try {
-        const res = await fetch('/api/system/update', { method: 'POST' });
-        if (res.ok) {
-          const message = 'Update triggered. Watchtower will pull and restart the container shortly.';
-          status.textContent = message;
-          status.className = 'help has-text-success';
-          showToast(message, 'success');
-        } else {
-          const data = await res.json().catch(() => ({}));
-          const detail = data.detail ? ` (${data.detail})` : '';
-          const message = (data.error || 'Update failed') + detail;
-          status.textContent = message;
-          status.className = 'help has-text-danger';
-          showToast(message, 'danger');
-        }
-      } catch (err) {
-        const message = `Error: ${err.message}`;
-        status.textContent = message;
-        status.className = 'help has-text-danger';
-        showToast(message, 'danger');
-      } finally {
-        btn.classList.remove('is-loading');
-        btn.disabled = false;
+        if (!res.ok) throw new Error(data.error === 'invalid_url' ? 'The address must start with http:// or https://' : (data.error || res.status));
+        document.getElementById('watchtowerToken').value = '';
+        showToast('Saved', 'success');
+        loadWatchtowerConfig();
+        loadUpdate();
+      } catch (e) {
+        showToast('Could not save: ' + e.message, 'danger');
       }
     }
 
@@ -505,8 +575,7 @@
     fetch('/api/alive').then(r => r.json()).then(d => {
       const safe = u => /^https:\/\/[\w.-]+\/[\w./-]+$/.test(u || '') ? u : null;
       const source = safe(d.source_url);
-      const version = document.getElementById('serverVersion');
-      version.textContent = 'v' + d.version;
+      const version = document.getElementById('updCurrent');
       const [release, commit] = String(d.version).split('+');
       if (source && commit && /^[0-9a-f]{7,40}$/.test(commit)) version.href = `${source}/commit/${commit}`;
       else if (source && /^20\d{2}\.\d+\.\d+$/.test(release)) version.href = `${source}/releases/tag/v${release}`;
@@ -518,6 +587,8 @@
     loadNotificationSettings();
     loadGeneral();
     loadWatchtowerConfig();
+    loadUpdate();
+    if (location.hash === '#update') document.getElementById('update').scrollIntoView();
   </script>
   <script src="/notifications.js"></script>
 </body>

@@ -50,7 +50,12 @@
       el.classList.add('is-leaving');
       setTimeout(() => el.remove(), 400);
     };
-    el.addEventListener('click', dismiss);
+    // A notification can link somewhere (a validated same-site path).
+    if (typeof notification.href === 'string' && notification.href.startsWith('/')) {
+      el.addEventListener('click', () => { location.href = notification.href; });
+    } else {
+      el.addEventListener('click', dismiss);
+    }
     setTimeout(dismiss, 10000);
     container.prepend(el);
 
@@ -79,6 +84,25 @@
     ws.addEventListener('error', () => ws.close());
   }
 
+  // "New version available": once per version and browser, on any page but the
+  // System page itself (which shows it in full). Needs the setting on.
+  async function announceUpdate() {
+    if (location.pathname.endsWith('/system.html')) return;
+    try {
+      const st = await fetch('/api/update/status').then(r => r.json());
+      if (!st.available || !st.notify || !st.latest) return;
+      let seen = null;
+      try { seen = localStorage.getItem('opk-update-announced'); } catch (_) {}
+      if (seen === st.latest) return;
+      try { localStorage.setItem('opk-update-announced', st.latest); } catch (_) {}
+      show({
+        title: 'New version available',
+        text: `v${st.latest} is available (this server runs v${st.current}). Open System → Server Update.`,
+        href: '/system.html#update',
+      });
+    } catch (_) {}
+  }
+
   window.opkNotifications = {
     show,
     systemNotificationsSupported,
@@ -88,8 +112,9 @@
   };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', connect);
+    document.addEventListener('DOMContentLoaded', () => { connect(); announceUpdate(); });
   } else {
     connect();
+    announceUpdate();
   }
 })();

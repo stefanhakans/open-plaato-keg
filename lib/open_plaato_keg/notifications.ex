@@ -14,14 +14,19 @@ defmodule OpenPlaatoKeg.Notifications do
   alias OpenPlaatoKeg.Models.KegData
   alias OpenPlaatoKeg.WebSocketHandler
 
-  @kinds ["last_pour", "keg_offline"]
+  @kinds ["last_pour", "keg_offline", "update_available"]
+  # Kinds that are on until switched off. The others are off by default.
+  @on_by_default ["update_available"]
 
   def kinds, do: @kinds
 
   @doc "Current settings: every kind with its on/off state."
   def settings do
     saved = AppConfig.get(:notifications, %{}) || %{}
-    Map.new(@kinds, fn kind -> {kind, Map.get(saved, kind) == true} end)
+    Map.new(@kinds, fn kind ->
+      value = Map.get(saved, kind)
+      {kind, if(is_boolean(value), do: value, else: kind in @on_by_default)}
+    end)
   end
 
   @doc "Turns known kinds on or off; unknown keys and non-boolean values are ignored."

@@ -103,6 +103,38 @@ defmodule OpenPlaatoKeg.Backup do
 
   defp drop_nils(map), do: map |> Enum.reject(fn {_, v} -> is_nil(v) end) |> Map.new()
 
+  @keep_backups 5
+
+  @doc """
+  Saves an export (without secrets) as `backups/pre-update-<time>-<version>.json`
+  (the time first, so sorting by name is sorting by age)
+  in the database folder, readable by the server's user only, and keeps the
+  newest #{@keep_backups}. Returns `{:ok, file_name}` or `{:error, reason}`.
+  """
+  def save_to_disk do
+    dir = Path.join(Path.dirname(Application.get_env(:open_plaato_keg, :db)[:file_path]), "backups")
+    version = OpenPlaatoKeg.Version.current() |> String.replace(~r/[^A-Za-z0-9._-]/, "_")
+    stamp = Calendar.strftime(DateTime.utc_now(), "%Y%m%d-%H%M%S")
+    name = "pre-update-#{stamp}-#{version}.json"
+    path = Path.join(dir, name)
+
+    with :ok <- File.mkdir_p(dir),
+         :ok <- File.write(path, Poison.encode!(export())),
+         :ok <- File.chmod(path, 0o600) do
+      prune_backups(dir)
+      {:ok, name}
+    end
+  end
+
+  defp prune_backups(dir) do
+    dir
+    |> Path.join("pre-update-*.json")
+    |> Path.wildcard()
+    |> Enum.sort(:desc)
+    |> Enum.drop(@keep_backups)
+    |> Enum.each(&File.rm/1)
+  end
+
   # ── Import ────────────────────────────────────────────────────────────
 
   @doc """

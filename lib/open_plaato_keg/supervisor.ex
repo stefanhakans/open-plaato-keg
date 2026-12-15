@@ -14,6 +14,7 @@ defmodule OpenPlaatoKeg.Supervisor do
         ws_registry_spec(),
         keg_socket_registry_spec(),
         OpenPlaatoKeg.KegWatchdog,
+        OpenPlaatoKeg.UpdateChecker,
         tcp_listener_spec(),
         http_router_spec()
       ]

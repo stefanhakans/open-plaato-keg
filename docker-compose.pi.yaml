@@ -1,0 +1,48 @@
+# Open Plaato Keg on a Raspberry Pi (or any Docker host), with updates from the
+# web interface: System → Server Update shows when a new release exists and
+# "Update now" pulls it and restarts the server.
+#
+# Setup:
+#   1. Make a secret for the updater and put it in a file called .env next to this one:
+#        echo "UPDATE_TOKEN=$(openssl rand -hex 24)" > .env
+#   2. docker compose -f docker-compose.pi.yaml up -d
+#   3. Open http://<the Pi's address>:8085
+#
+# Updates happen only when you press "Update now": Watchtower runs in API mode,
+# its port is not published (only the keg server can reach it, over Docker's
+# internal network) and it only touches the container labelled below.
+# To update by hand instead:  docker compose -f docker-compose.pi.yaml pull && docker compose -f docker-compose.pi.yaml up -d
+
+services:
+  open_plaato_keg:
+    image: ghcr.io/tinkernord/open-plaato-keg:latest
+    container_name: open_plaato_keg
+    restart: unless-stopped
+    ports:
+      - 1234:1234 # the kegs connect here
+      - 8085:8085 # web interface
+    volumes:
+      - ./data:/db # taps, beverages, settings and pre-update backups
+    environment:
+      DATABASE_FILE_PATH: /db/keg_data.bin
+      # Where the "Update now" button sends its request:
+      WATCHTOWER_URL: http://watchtower:8080
+      WATCHTOWER_TOKEN: "${UPDATE_TOKEN:?set UPDATE_TOKEN in a .env file, see the comments at the top of this file}"
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+
+  watchtower:
+    # The maintained fork of Watchtower (the original is archived). Pinned: raise the number on purpose.
+    image: nickfedor/watchtower:1.25.0
+    container_name: watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      # Only the update endpoint exists, behind the token; no polling schedule is set.
+      WATCHTOWER_HTTP_API_ENDPOINTS: update
+      WATCHTOWER_HTTP_API_TOKEN: "${UPDATE_TOKEN:?set UPDATE_TOKEN in a .env file, see the comments at the top of this file}"
+      # Only containers with the label above.
+      WATCHTOWER_LABEL_ENABLE: "true"
+      # Remove the old image after an update (saves space on the SD card).
+      WATCHTOWER_CLEANUP: "true"

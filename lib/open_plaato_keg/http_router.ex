@@ -1234,53 +1234,71 @@ defmodule OpenPlaatoKeg.HttpRouter do
   # ============================================
 
   get "api/config/watchtower" do
-    url = OpenPlaatoKeg.AppConfig.get(:watchtower_url, "")
-    token = OpenPlaatoKeg.AppConfig.get(:watchtower_token, "")
+    {url, token} = OpenPlaatoKeg.Updater.settings()
     json_response(conn, 200, %{url: url, has_token: token != ""})
   end
 
   post "api/config/watchtower" do
     p = conn.body_params || %{}
     url = to_string(p["url"] || "") |> String.trim()
-    token = to_string(p["token"] || "") |> String.trim()
+    # An empty token keeps the saved one (the page never shows it).
+    token =
+      case to_string(p["token"] || "") |> String.trim() do
+        "" -> OpenPlaatoKeg.AppConfig.get(:watchtower_token, "")
+        new -> new
+      end
 
-    OpenPlaatoKeg.AppConfig.put(:watchtower_url, url)
-    OpenPlaatoKeg.AppConfig.put(:watchtower_token, token)
+    cond do
+      require_same_origin(conn) != :ok ->
+        json_response(conn, 403, %{error: "cross_site_request"})
 
-    json_response(conn, 200, %{status: "ok", url: url, has_token: token != ""})
+      url != "" and not String.starts_with?(url, ["http://", "https://"]) ->
+        json_response(conn, 400, %{error: "invalid_url"})
+
+      true ->
+        OpenPlaatoKeg.AppConfig.put(:watchtower_url, url)
+        OpenPlaatoKeg.AppConfig.put(:watchtower_token, token)
+        json_response(conn, 200, %{status: "ok", url: url, has_token: token != ""})
+    end
   end
 
+  # Saves a backup, then asks Watchtower to pull the newest image and restart
+  # this server (see OpenPlaatoKeg.Updater). The browser then waits for the
+  # server to come back.
   post "api/system/update" do
-    url = OpenPlaatoKeg.AppConfig.get(:watchtower_url, "")
-    token = OpenPlaatoKeg.AppConfig.get(:watchtower_token, "")
-
-    if url == "" do
-      json_response(conn, 400, %{error: "watchtower_url not configured"})
+    with :ok <- require_same_origin(conn),
+         {:ok, backup} <- OpenPlaatoKeg.Updater.trigger() do
+      json_response(conn, 200, %{status: "ok", backup: backup})
     else
-      headers =
-        if token != "",
-          do: [{"Authorization", "Bearer #{token}"}],
-          else: []
+      {:error, :cross_site} -> json_response(conn, 403, %{error: "cross_site_request"})
+      {:error, "not_configured"} -> json_response(conn, 400, %{error: "not_configured"})
+      {:error, reason} -> json_response(conn, 502, %{error: reason})
+    end
+  end
 
-      case Req.post("#{url}/v1/update", headers: headers) do
-        {:ok, %{status: status}} when status in 200..299 ->
-          Logger.info("Watchtower update triggered successfully", [])
-          json_response(conn, 200, %{status: "ok"})
+  # ── Update notification ──────────────────────────────────────────────
 
-        {:ok, %{status: status, body: body}} ->
-          Logger.warning("Watchtower returned #{status}: #{inspect(body)}", [])
-          json_response(conn, 502, %{error: "watchtower_error", status: status})
+  get "api/update/status" do
+    json_response(conn, 200, Map.put(OpenPlaatoKeg.UpdateChecker.status(), :notify, OpenPlaatoKeg.Notifications.enabled?("update_available")))
+  end
 
-        {:error, %{reason: reason}} ->
-          msg = Exception.message(reason)
-          Logger.error("Watchtower request failed: #{msg}", [])
-          json_response(conn, 502, %{error: "request_failed", detail: msg})
+  post "api/update/check" do
+    if require_same_origin(conn) == :ok do
+      json_response(conn, 200, OpenPlaatoKeg.UpdateChecker.check_now())
+    else
+      json_response(conn, 403, %{error: "cross_site_request"})
+    end
+  end
 
-        {:error, reason} ->
-          msg = inspect(reason)
-          Logger.error("Watchtower request failed: #{msg}", [])
-          json_response(conn, 502, %{error: "request_failed", detail: msg})
-      end
+  # {"check": true | false}: the daily check for new releases
+  post "api/update/settings" do
+    with :ok <- require_same_origin(conn),
+         check when is_boolean(check) <- (conn.body_params || %{})["check"] do
+      OpenPlaatoKeg.AppConfig.put(:update_check, check)
+      json_response(conn, 200, %{check_enabled: check})
+    else
+      {:error, :cross_site} -> json_response(conn, 403, %{error: "cross_site_request"})
+      _ -> json_response(conn, 400, %{error: "invalid_value"})
     end
   end
 
