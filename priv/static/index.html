@@ -321,8 +321,8 @@
                     </div>` : ''}`
                 : volumeSection;
             const card = `
-                <div class="card keg-card${isCO2 ? ' is-co2' : ''}" data-keg-id="${kegData.id}">
-                    <button class="keg-forget-btn" title="Forget this scale" onclick="forgetKeg('${kegData.id}')">×</button>
+                <div class="card keg-card${isCO2 ? ' is-co2' : ''}" data-keg-id="${escapeHtml(kegData.id)}">
+                    <button class="keg-forget-btn" title="Forget this scale" onclick="forgetKeg(this.closest('[data-keg-id]').dataset.kegId)">×</button>
                     <div class="keg-header">
                         <div class="keg-identity">
                             <div class="keg-label-name">${displayLabel}${isCO2 ? '<span class="co2-badge">CO\u2082</span>' : ''}</div>

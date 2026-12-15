@@ -435,7 +435,7 @@
       function loadKegData(kegId) {
         if (!kegId) return;
 
-        fetch(`/api/kegs/${kegId}`)
+        fetch(`/api/kegs/${encodeURIComponent(kegId)}`)
           .then((response) => response.json())
           .then((data) => {
             currentKegData = data;
@@ -508,35 +508,35 @@
             <tbody>
               <tr>
                 <td><strong>Unit System</strong></td>
-                <td>${unitSystemDisplay}</td>
+                <td>${esc(unitSystemDisplay)}</td>
               </tr>
               <tr>
                 <td><strong>Measure Mode</strong></td>
-                <td>${measureModeDisplay}</td>
+                <td>${esc(measureModeDisplay)}</td>
               </tr>
               <tr>
                 <td><strong>Keg Mode</strong></td>
-                <td>${kegModeMap[data.keg_mode_c02_beer] || data.keg_mode_c02_beer || "Not set"}</td>
+                <td>${esc(kegModeMap[data.keg_mode_c02_beer] || data.keg_mode_c02_beer || "Not set")}</td>
               </tr>
               <tr>
                 <td><strong>Sensitivity</strong></td>
-                <td>${sensMap[data.sensitivity] || data.sensitivity || "Not set"}</td>
+                <td>${esc(sensMap[data.sensitivity] || data.sensitivity || "Not set")}</td>
               </tr>
               <tr>
                 <td><strong>Dashboard Display</strong></td>
-                <td>${data.my_display_mode === "percent_primary" ? "Big percent / small weight" : "Big weight / small percent"}</td>
+                <td>${esc(data.my_display_mode === "percent_primary" ? "Big percent / small weight" : "Big weight / small percent")}</td>
               </tr>
               <tr>
                 <td><strong>Temperature</strong></td>
-                <td>${data.keg_temperature_string || data.keg_temperature || "N/A"}</td>
+                <td>${esc(data.keg_temperature_string || data.keg_temperature || "N/A")}</td>
               </tr>
               <tr>
                 <td><strong>Chip Temperature</strong></td>
-                <td>${data.chip_temperature_string || "N/A"}</td>
+                <td>${esc(data.chip_temperature_string || "N/A")}</td>
               </tr>
               <tr>
                 <td><strong>Amount Left</strong></td>
-                <td>${data.amount_left || "N/A"} ${data.beer_left_unit || ""}</td>
+                <td>${esc(data.amount_left || "N/A")} ${esc(data.beer_left_unit || "")}</td>
               </tr>
             </tbody>
           </table>
@@ -545,47 +545,47 @@
             <tbody>
               <tr>
                 <td><strong>WiFi Signal</strong></td>
-                <td>${data.wifi_signal_strength || "N/A"}</td>
+                <td>${esc(data.wifi_signal_strength || "N/A")}</td>
               </tr>
               <tr>
                 <td><strong>Firmware Version</strong></td>
-                <td>${data.firmware_version || "N/A"}</td>
+                <td>${esc(data.firmware_version || "N/A")}</td>
               </tr>
               <tr>
                 <td><strong>Leak Detection</strong></td>
-                <td>${data.leak_detection === "1" ? "⚠️ Leak detected" : data.leak_detection === "0" ? "✅ No leak" : data.leak_detection || "N/A"}</td>
+                <td>${esc(data.leak_detection === "1" ? "⚠️ Leak detected" : data.leak_detection === "0" ? "✅ No leak" : data.leak_detection || "N/A")}</td>
               </tr>
               <tr>
                 <td><strong>Min Temperature</strong></td>
-                <td>${data.min_temperature || "N/A"}</td>
+                <td>${esc(data.min_temperature || "N/A")}</td>
               </tr>
               <tr>
                 <td><strong>Max Temperature</strong></td>
-                <td>${data.max_temperature || "N/A"}</td>
+                <td>${esc(data.max_temperature || "N/A")}</td>
               </tr>
               <tr>
                 <td><strong>Device</strong></td>
-                <td>${data.internal?.dev || "N/A"}</td>
+                <td>${esc(data.internal?.dev || "N/A")}</td>
               </tr>
               <tr>
                 <td><strong>Version</strong></td>
-                <td>${data.internal?.ver || "N/A"}</td>
+                <td>${esc(data.internal?.ver || "N/A")}</td>
               </tr>
               <tr>
                 <td><strong>Firmware</strong></td>
-                <td>${data.internal?.fw || "N/A"}</td>
+                <td>${esc(data.internal?.fw || "N/A")}</td>
               </tr>
               <tr>
                 <td><strong>Build</strong></td>
-                <td>${data.internal?.build || "N/A"}</td>
+                <td>${esc(data.internal?.build || "N/A")}</td>
               </tr>
               <tr>
                 <td><strong>Template</strong></td>
-                <td>${data.internal?.tmpl || "N/A"}</td>
+                <td>${esc(data.internal?.tmpl || "N/A")}</td>
               </tr>
               <tr>
                 <td><strong>Heartbeat</strong></td>
-                <td>${data.internal?.["h-beat"] ? data.internal["h-beat"] + "s" : "N/A"}</td>
+                <td>${esc(data.internal?.["h-beat"] ? data.internal["h-beat"] + "s" : "N/A")}</td>
               </tr>
               <tr>
                 <td><strong>Buffer</strong></td>
@@ -689,6 +689,12 @@
         }
       });
 
+      // Keg values come from the device over the network: escape before inserting as HTML.
+      function esc(value) {
+        return String(value ?? '').replace(/[&<>"']/g, ch =>
+          ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      }
+
       // WebSocket connection for real-time updates
       const socket = new WebSocket('/ws');
 
@@ -740,7 +746,7 @@
         const kegId = getSelectedKeg();
         if (!kegId) return;
 
-        fetch(`/api/kegs/${kegId}/${endpoint}`, {
+        fetch(`/api/kegs/${encodeURIComponent(kegId)}/${endpoint}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
@@ -781,7 +787,7 @@
         button.disabled = true;
         button.innerHTML = '<span class="icon">⏳</span><span>Working...</span>';
 
-        fetch(`/api/kegs/${kegId}/${command}`, {
+        fetch(`/api/kegs/${encodeURIComponent(kegId)}/${command}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({}),
@@ -792,7 +798,7 @@
               showToast(`Command sent: ${data.command}`, "success");
               // Wait 1 second then send release
               setTimeout(() => {
-                fetch(`/api/kegs/${kegId}/${releaseCommand}`, {
+                fetch(`/api/kegs/${encodeURIComponent(kegId)}/${releaseCommand}`, {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({}),
@@ -928,7 +934,7 @@
         if (!kegId) { showToast('Select a keg first', 'warning'); return; }
         const value = document.getElementById('co2CapacityInput').value.trim();
         if (!value) { showToast('Enter a capacity value', 'warning'); return; }
-        fetch(`/api/kegs/${kegId}/co2-capacity`, {
+        fetch(`/api/kegs/${encodeURIComponent(kegId)}/co2-capacity`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ value }),

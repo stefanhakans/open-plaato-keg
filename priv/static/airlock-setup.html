@@ -266,7 +266,7 @@
 
     function loadAirlockData(airlockId) {
       if (!airlockId) return;
-      fetch(`/api/airlocks/${airlockId}`)
+      fetch(`/api/airlocks/${encodeURIComponent(airlockId)}`)
         .then(r => r.json())
         .then(data => {
           if (document.activeElement !== document.getElementById('airlockLabel')) {
@@ -311,7 +311,7 @@
       const airlockId = airlockIdSelect.value;
       if (!airlockId) { showToast('Please select an airlock first', 'warning'); return; }
       const value = document.getElementById('airlockLabel').value.trim();
-      fetch(`/api/airlocks/${airlockId}/label`, {
+      fetch(`/api/airlocks/${encodeURIComponent(airlockId)}/label`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ value: value || '' }),
@@ -331,7 +331,7 @@
       const unit = document.getElementById('grainfatherUnit').value;
       const sg = document.getElementById('grainfatherSG').value.trim() || '1';
       const url = document.getElementById('grainfatherUrl').value.trim();
-      fetch(`/api/airlocks/${airlockId}/grainfather`, {
+      fetch(`/api/airlocks/${encodeURIComponent(airlockId)}/grainfather`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ enabled, unit, specific_gravity: sg, url }),
@@ -353,7 +353,7 @@
       const og = document.getElementById('brewfatherOG').value.trim();
       const batchVolume = document.getElementById('brewfatherBatchVolume').value.trim();
       const url = document.getElementById('brewfatherUrl').value.trim();
-      fetch(`/api/airlocks/${airlockId}/brewfather`, {
+      fetch(`/api/airlocks/${encodeURIComponent(airlockId)}/brewfather`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ enabled, unit, specific_gravity: sg, og: og || null, batch_volume: batchVolume || null, url }),
