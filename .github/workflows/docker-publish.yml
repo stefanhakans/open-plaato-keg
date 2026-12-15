@@ -150,6 +150,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      issues: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -158,6 +159,7 @@ jobs:
       - name: Release notes
         env:
           APP_VERSION: ${{ needs.version.outputs.app_version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}"
           previous=$(git describe --tags --match 'v20*' --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
@@ -174,6 +176,20 @@ jobs:
             fi
             echo
             git log --no-merges --pretty='- %s (%h)' "$range"
+
+            # Issues referenced by a "Refs #N" / "Closes #N" / "Fixes #N" line at the
+            # start of a line in a commit message. GitHub turns "#N" into a link.
+            issues=$(git log --no-merges --format='%B' "$range" | grep -ioE '^(refs|closes|fixes|resolves):? #[0-9]+' | grep -oE '[0-9]+' | sort -un || true)
+            if [ -n "$issues" ]; then
+              echo
+              echo "## Issues"
+              echo
+              for n in $issues; do
+                # Only real issues of this repository (not pull requests, not unknown numbers).
+                title=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${n}" --jq 'select(.pull_request == null) | .title' 2>/dev/null || true)
+                [ -n "$title" ] && echo "- #${n} ${title}"
+              done
+            fi
           } > release-notes.md
           cat release-notes.md
 
