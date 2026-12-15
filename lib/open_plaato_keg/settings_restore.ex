@@ -84,9 +84,14 @@ defmodule OpenPlaatoKeg.SettingsRestore do
     end
   end
 
+  # Unit, measure unit and keg mode are all "1" or "2"; nothing else is ever
+  # written to the keg (a stray value, e.g. from an environment variable,
+  # could otherwise smuggle extra fields into the Blynk frame).
+  @valid_values ["1", "2"]
+
   defp reply(keg_id, pin) do
     with {field, _key} <- Map.get(@restorable, pin),
-         value when value not in [nil, ""] <- desired(keg_id, field) do
+         value when value in @valid_values <- desired(keg_id, field) do
       Logger.info("Restoring V#{pin}=#{value} for keg #{keg_id} on its settings sync")
       [BlynkProtocol.encode_command(:hardware, :rand.uniform(65_535), "vw\0#{pin}\0#{value}")]
     else

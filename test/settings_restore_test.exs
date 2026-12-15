@@ -82,6 +82,24 @@ defmodule OpenPlaatoKeg.SettingsRestoreTest do
            ]
   end
 
+  test "only 1 or 2 is ever written to the keg, whatever the configured value" do
+    Application.put_env(:open_plaato_keg, :settings_defaults,
+      unit: "3",
+      measure_unit: "2\0vw\0" <> "62\0" <> "0",
+      keg_mode: "beer"
+    )
+
+    assert SettingsRestore.replies("keg-4", @sync) == []
+  end
+
+  # The settings sync this keg sent in the recorded session (local/bin/2.bin).
+  test "answers the sync from the recorded keg session" do
+    sync = File.read!(Path.expand("../local/bin/2.bin", __DIR__))
+    SettingsRestore.remember("keg-5", :measure_unit, "2")
+
+    assert writes(SettingsRestore.replies("keg-5", sync)) == [["vw", "75", "2"]]
+  end
+
   test "an unregistered connection answers nothing" do
     SettingsRestore.remember("keg-3", :unit, "2")
     assert SettingsRestore.replies(nil, @sync) == []
