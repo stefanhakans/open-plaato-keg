@@ -56,6 +56,9 @@
       .preview-tap-desc { font-size: 0.8rem; opacity: 0.75; margin-top: 0.35rem; line-height: 1.5; }
       .bg-image-preview { max-width: 100%; max-height: 160px; border-radius: 8px; display: block; margin-bottom: 0.75rem; object-fit: cover; }
       .section-card { margin-bottom: 1.5rem; }
+      /* The site stylesheet centers card content and shrinks fields to fit; settings
+         cards read better left-aligned at full width. */
+      .section-card .card-content { align-items: stretch; justify-content: flex-start; min-height: 0; }
       input[type="range"] { width: 100%; accent-color: var(--amber-400, #f59e0b); }
     </style>
   </head>
@@ -320,8 +323,8 @@
                       <input type="checkbox" id="notifyKegOffline">
                       <strong>Keg offline</strong> — when a keg has sent nothing for 5 minutes, and when it's back
                     </label>
-                    <p class="help">Saved straight away. Shown as a pop-up on the Tap List and Kegs pages while they're open. Offline kegs are always marked on their cards.</p>
                   </div>
+                  <p class="help" style="margin: -0.5rem 0 1rem;">Saved straight away. Shown as a pop-up on the Tap List and Kegs pages while they're open. Offline kegs are always marked on their cards.</p>
 
                   <div class="field">
                     <div class="control" style="display:flex; gap: 0.5rem; flex-wrap: wrap;">
