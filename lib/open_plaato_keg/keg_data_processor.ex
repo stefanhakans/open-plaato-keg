@@ -209,7 +209,7 @@ defmodule OpenPlaatoKeg.KegDataProcessor do
   # Finished pours → last-pour notifications (sent only when enabled).
   defp detect_pours(id, data, state) do
     unit = KegData.get(id)[:beer_left_unit]
-    detector = state[:pour_detector] || PourDetector.new()
+    detector = state[:pour_detector] || PourDetector.new(id)
 
     {detector, pours} = PourDetector.update(detector, data, System.monotonic_time(:millisecond), unit)
     Enum.each(pours, &OpenPlaatoKeg.Notifications.last_pour(id, &1))

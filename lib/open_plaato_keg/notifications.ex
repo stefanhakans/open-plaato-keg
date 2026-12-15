@@ -7,6 +7,8 @@ defmodule OpenPlaatoKeg.Notifications do
   phones can be added alongside.
   """
 
+  require Logger
+
   alias OpenPlaatoKeg.AppConfig
   alias OpenPlaatoKeg.Models.BeerDB
   alias OpenPlaatoKeg.Models.KegData
@@ -43,6 +45,9 @@ defmodule OpenPlaatoKeg.Notifications do
     keg = KegData.get(keg_id)
 
     # A CO2 bottle on the scale has no pours to celebrate.
+    if not enabled?("last_pour"),
+      do: Logger.info("Pour on keg #{keg_id}: no notification, Last pour notifications are off")
+
     if enabled?("last_pour") and keg[:keg_mode_c02_beer] != "2" do
       {beer, place} = names(keg_id, keg)
       of_beer = if beer, do: " of #{beer}", else: ""
