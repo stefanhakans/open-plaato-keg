@@ -17,23 +17,21 @@ You need: a Raspberry Pi with a power supply and a microSD card (16 GB or more),
 
 ## 2. Log in
 
-On your computer, open a terminal (Terminal on a Mac or Linux, PowerShell or Windows Terminal on Windows 10/11; `ssh` is built in to all of them) and use the hostname you chose in step 1:
-
-```
-ssh <username>@<hostname>.local
-```
-
-For example `ssh brewer@keg-server.local`. Answer `yes` to the question about the host's fingerprint, then give the password (or your key logs you in).
-
-Names ending in `.local` work on a Mac, on Windows 10/11 and on most Linux systems (older Linux may need the `avahi-daemon` package). If `<hostname>.local` isn't found, use the Pi's numeric address instead (for example `192.168.1.57`). You can find it:
-
-- in your **router's app or web page**, in the list of connected devices: the Pi shows up under its hostname;
-- or by running `ping <hostname>.local`, which prints the address;
-- or, with a screen and keyboard connected to the Pi, by running `hostname -I`.
-
-If it doesn't show up at all after five minutes, check the Wi-Fi name and password you gave Imager (see [Troubleshooting](troubleshooting.md)), or try a network cable.
+First find the Pi's address on your network. Open your router's app or web page and look in the list of connected devices: the Pi shows up under the hostname you chose in step 1, with an address like `192.168.1.57`. (With a screen and keyboard connected to the Pi you can also run `hostname -I`.)
 
 **Reserve that address for the Pi in your router** (often called "address reservation" or "static DHCP"). The kegs are told the server's address, so it must not change.
+
+Then open a terminal on your computer (Terminal on a Mac or Linux, PowerShell or Windows Terminal on Windows 10/11; `ssh` is built in to all of them) and connect with the username from step 1:
+
+```
+ssh <username>@<the Pi's address>
+```
+
+For example `ssh brewer@192.168.1.57`. Answer `yes` to the question about the host's fingerprint, then give the password (or your key logs you in).
+
+**Shortcut:** `ssh <username>@<hostname>.local` often works without looking anything up, for example `ssh brewer@keg-server.local`. The `.local` names are Apple's Bonjour system. They work on a Mac and usually on Windows 10/11, but not on every network, and Linux needs the `avahi-daemon` and `libnss-mdns` packages. If the name isn't found, use the numeric address.
+
+If the Pi doesn't show up in the router's list after five minutes, check the Wi-Fi name and password you gave Imager (see [Troubleshooting](troubleshooting.md)), or try a network cable.
 
 ## 3. Install Docker
 
