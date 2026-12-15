@@ -787,6 +787,8 @@ body {
   margin-right: 0.5rem;
 }
 
+.keg-wifi-badge .wifi-icon { vertical-align: -2px; }
+
 .keg-wifi-badge.is-fair { color: #f59e0b; }
 .keg-wifi-badge.is-weak { color: #ef4444; }
 
