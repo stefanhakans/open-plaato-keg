@@ -294,7 +294,7 @@ Notifications appear as a pop-up on the Tap List and Kegs pages while they're op
 
 **QR code sign** — `/qr.html` (linked from Tap List Header) prints a sign with your name, logo and a QR code for the tap list. Opened as `localhost`, it uses the server's network address so phones can reach it.
 
-**Backup** — export the whole setup to a JSON file and import it on another server: taps, beverages, tap handle images, logo and background, keg names and beer details (`my_*`) and settings-restore choices, airlock settings, theme, home page, time format and notifications. Passwords and tokens only when you tick the box. Measured history isn't included. Import shows a preview first, checks everything in the file (known fields only, safe file names, real images up to 5 MB) and merges: items in the backup are added or replace their namesakes, nothing else is deleted.
+**Backup** — export the whole setup to a JSON file and import it on another server: taps, beverages, tap handle images, logo and background, keg names and beer details (`my_*`) and settings-restore choices, airlock settings, theme, home page, time format and notifications. API keys and login tokens only when you tick the box (no passwords are ever stored). Measured history isn't included. Import shows a preview first, checks everything in the file (known fields only, safe file names, real images up to 5 MB) and merges: items in the backup are added or replace their namesakes, nothing else is deleted.
 
 **Wi-Fi** — the Kegs page shows each keg's signal (amber below 50 %, red below 30 %), the History chart has a "Wi-Fi signal %" series, and Scale Setup shows how often the keg connected in the last 24 hours (more than a few suggests an unstable link).
 

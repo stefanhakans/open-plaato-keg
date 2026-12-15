@@ -427,7 +427,7 @@
                   <div class="field">
                     <label class="checkbox">
                       <input type="checkbox" id="backupSecrets">
-                      Include passwords and tokens (Brewfather, Grainfather, Watchtower) — keep that file private
+                      Include API keys and login tokens (Brewfather, Grainfather, Watchtower) — keep that file private
                     </label>
                   </div>
                   <div class="field">
@@ -742,9 +742,10 @@
         const box = document.getElementById('backupPreview');
         box.replaceChildren();
         const list = document.createElement('ul');
+        const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
         const lines = [
-          `${summary.taps} taps, ${summary.beverages} beverages, ${summary.tap_handles} tap handle images`,
-          `${summary.kegs} kegs (names and beer details), ${summary.airlocks} airlocks`,
+          `${count(summary.taps, 'tap', 'taps')}, ${count(summary.beverages, 'beverage', 'beverages')}, ${count(summary.tap_handles, 'tap handle image', 'tap handle images')}`,
+          `${count(summary.kegs, 'keg', 'kegs')} (names and beer details), ${count(summary.airlocks, 'airlock', 'airlocks')}`,
           `Files: ${summary.files.length ? summary.files.join(', ') : 'none'}`,
           `Settings: ${summary.settings.length ? summary.settings.join(', ') : 'none'}`,
         ];
