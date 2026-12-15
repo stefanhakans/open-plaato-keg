@@ -42,10 +42,13 @@ defmodule OpenPlaatoKeg.PlaatoData do
     {:hardware, "vw", "92"} => :chip_temperature_string,
     {:hardware, "vw", "93"} => :firmware_version,
     {:property, "51", "max"} => :max_keg_volume,
-    {:property, "86", "min"} => :min_temperature,
+    # Slider limits of the temperature settings (V86/V87), not the settings
+    # themselves: mapping them to :min_temperature/:max_temperature let a
+    # property message overwrite the user's setting with -20/40.
+    {:property, "86", "min"} => :min_temperature_min,
     {:property, "86", "max"} => :min_temperature_max,
     {:property, "87", "min"} => :max_temperature_min,
-    {:property, "87", "max"} => :max_temperature,
+    {:property, "87", "max"} => :max_temperature_max,
 
     # Plaato Airlock pins
     {:hardware, "vw", "99"} => :airlock_error,
